@@ -584,6 +584,7 @@
         460
       ],
       "parameters": {
+        "resource": "sheet",
         "operation": "read",
         "documentId": {
           "__rl": true,
@@ -595,7 +596,14 @@
           "mode": "name",
           "value": "reembolsos"
         },
-        "options": {}
+        "options": {
+          "outputFormatting": {
+            "values": {
+              "general": "FORMATTED_VALUE",
+              "date": "FORMATTED_STRING"
+            }
+          }
+        }
       },
       "credentials": {
         "googleSheetsOAuth2Api": {
@@ -898,6 +906,7 @@
         300
       ],
       "parameters": {
+        "resource": "sheet",
         "operation": "append",
         "documentId": {
           "__rl": true,
@@ -1088,6 +1097,7 @@
         460
       ],
       "parameters": {
+        "resource": "sheet",
         "operation": "append",
         "documentId": {
           "__rl": true,
