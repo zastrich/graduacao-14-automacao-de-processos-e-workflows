@@ -1,0 +1,149 @@
+{
+  "name": "[SETUP] Rótulos do Gmail",
+  "nodes": [
+    {
+      "id": "af541c36-1cf7-4366-a4d7-bf0927ce4f96",
+      "name": "Executar manualmente",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        300
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "ba537221-14b3-42f6-989a-29e210907b52",
+      "name": "Rótulos do F01",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        260,
+        300
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return ['triado', 'spam-ia', 'pendente'].map(nome => ({ json: { nome } }));"
+      }
+    },
+    {
+      "id": "c8a13c89-76cc-4563-a966-9396b39a970d",
+      "name": "Criar rótulo",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        520,
+        300
+      ],
+      "parameters": {
+        "resource": "label",
+        "operation": "create",
+        "name": "={{ $json.nome }}",
+        "options": {}
+      },
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "@@CRED:gmail",
+          "name": "Gmail account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "da156702-a01f-4f88-be60-f1c73d27881d",
+      "name": "Listar rótulos",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        780,
+        300
+      ],
+      "parameters": {
+        "resource": "label",
+        "operation": "getAll",
+        "returnAll": true
+      },
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "@@CRED:gmail",
+          "name": "Gmail account"
+        }
+      },
+      "executeOnce": true
+    },
+    {
+      "id": "c4695c71-4222-4a30-897b-5110a324c721",
+      "name": "IDs para o .env",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1040,
+        300
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const mapa = { triado: 'GMAIL_LABEL_TRIADO', 'spam-ia': 'GMAIL_LABEL_SPAM', pendente: 'GMAIL_LABEL_PENDENTE' };\nconst linhas = $input.all().map(i => i.json).filter(l => mapa[l.name]).map(l => mapa[l.name] + '=' + l.id);\nreturn [{ json: { copiar_para_scripts_env: linhas.join('\\n'), linhas } }];"
+      }
+    }
+  ],
+  "connections": {
+    "Executar manualmente": {
+      "main": [
+        [
+          {
+            "node": "Rótulos do F01",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rótulos do F01": {
+      "main": [
+        [
+          {
+            "node": "Criar rótulo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Criar rótulo": {
+      "main": [
+        [
+          {
+            "node": "Listar rótulos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Listar rótulos": {
+      "main": [
+        [
+          {
+            "node": "IDs para o .env",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Sao_Paulo",
+    "saveManualExecutions": true,
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "all",
+    "saveExecutionProgress": true
+  },
+  "meta": {
+    "codigo": "SETUP-GMAIL",
+    "gerado_por": "scripts/n8n/gerar.ts"
+  }
+}
