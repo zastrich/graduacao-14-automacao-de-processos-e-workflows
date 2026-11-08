@@ -1,0 +1,96 @@
+{
+  "name": "[SUB] Registrar log",
+  "nodes": [
+    {
+      "id": "20646f13-c8f0-4db2-970c-0bb9cc620bd5",
+      "name": "Chamado por outro workflow",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        300
+      ],
+      "parameters": {
+        "inputSource": "passthrough"
+      }
+    },
+    {
+      "id": "23ddfd6a-f257-4af8-bf93-997bee571f50",
+      "name": "Montar registro",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        260,
+        300
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "\nconst lim = (v, n) => (v === undefined || v === null ? null : String(v).slice(0, n));\nreturn $input.all().map(({ json: j }) => ({\n  json: {\n    registro: {\n      workflow: lim(j.workflow || 'desconhecido', 200),\n      execution_id: lim(j.execution_id || '', 60),\n      chave_idempotencia: lim(j.chave_idempotencia, 128),\n      etapa: lim(j.etapa || 'fim', 60),\n      status: lim(j.status || 'ok', 40),\n      resumo: (j.resumo && typeof j.resumo === 'object') ? j.resumo : (j.resumo ? { texto: String(j.resumo).slice(0, 1000) } : {}),\n      erro: lim(j.erro, 1500),\n    },\n  },\n}));"
+      }
+    },
+    {
+      "id": "347d826f-e832-48bb-9b6b-e3c1cd8f120a",
+      "name": "Gravar no Supabase",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        520,
+        300
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "insert into execucoes_log (workflow, execution_id, chave_idempotencia, etapa, status, resumo, erro)\nselect r.workflow, r.execution_id, nullif(r.chave_idempotencia, ''), r.etapa, r.status, coalesce(r.resumo, '{}'::jsonb), nullif(r.erro, '')\nfrom jsonb_to_record($1::jsonb) as r(workflow text, execution_id text, chave_idempotencia text, etapa text, status text, resumo jsonb, erro text)\nreturning id;",
+        "options": {
+          "queryReplacement": "={{ [ JSON.stringify($json.registro) ] }}"
+        }
+      },
+      "credentials": {
+        "postgres": {
+          "id": "@@CRED:supabase",
+          "name": "Supabase Postgres"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 2000,
+      "onError": "continueRegularOutput"
+    }
+  ],
+  "connections": {
+    "Chamado por outro workflow": {
+      "main": [
+        [
+          {
+            "node": "Montar registro",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Montar registro": {
+      "main": [
+        [
+          {
+            "node": "Gravar no Supabase",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Sao_Paulo",
+    "saveManualExecutions": true,
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "all",
+    "saveExecutionProgress": true
+  },
+  "meta": {
+    "codigo": "SUB-LOG",
+    "gerado_por": "scripts/n8n/gerar.ts"
+  }
+}

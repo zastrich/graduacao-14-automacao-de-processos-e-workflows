@@ -1,0 +1,554 @@
+{
+  "name": "[F14-A] Central de erros",
+  "nodes": [
+    {
+      "id": "eed2a9dd-2636-4360-b2c5-8f07988dab20",
+      "name": "Erro em workflow",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        300
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "39d2b91d-5afc-4a92-8053-bf6c561bdd6e",
+      "name": "Normalizar e classificar",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        260,
+        300
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// ---- regras/classificar-erro.ts (gerado de TypeScript; não editar aqui) ----\nconst PADROES_SEGREDO = [\n    [/Bearer\\s+[A-Za-z0-9._\\-]+/gi, 'Bearer ***'],\n    [/(api[_-]?key|token|apikey|access_token|secret|password|senha)([\"'=:\\s]+)([^\\s\"'&,]+)/gi, '$1$2***'],\n    [/AIza[0-9A-Za-z_\\-]{20,}/g, 'AIza***'],\n    [/gsk_[0-9A-Za-z]{20,}/g, 'gsk_***'],\n    [/(ghp|github_pat)_[0-9A-Za-z_]{20,}/g, '$1_***'],\n    [/sk-[0-9A-Za-z\\-_]{16,}/g, 'sk-***'],\n    [/[A-Za-z0-9._%+\\-]+@[A-Za-z0-9.\\-]+\\.[A-Za-z]{2,}/g, '<email>'],\n    [/postgres(ql)?:\\/\\/[^\\s\"']+/gi, 'postgres://***'],\n    [/https:\\/\\/discord(app)?\\.com\\/api\\/webhooks\\/[^\\s\"']+/gi, 'https://discord.com/api/webhooks/***'],\n    [/\\b\\d{3}\\.\\d{3}\\.\\d{3}-\\d{2}\\b/g, '<cpf>'],\n];\nfunction redigir(texto) {\n    let t = String(texto ?? '');\n    for (const [re, sub] of PADROES_SEGREDO)\n        t = t.replace(re, sub);\n    return t.slice(0, 1500);\n}\nfunction classificar(mensagem) {\n    const m = mensagem.toLowerCase();\n    if (/\\b(401|403)\\b|unauthori[sz]ed|forbidden|invalid (api )?key|credential|permission|invalid_grant|token (has )?expired|api key not valid/.test(m))\n        return { causa: 'credencial', severidade: 'alta' };\n    if (/\\b402\\b|payment required|billing|insufficient (balance|funds)|quota exceeded for (the )?billing/.test(m))\n        return { causa: 'saldo', severidade: 'alta' };\n    if (/\\b429\\b|rate.?limit|too many requests|resource.?exhausted|quota/.test(m))\n        return { causa: 'limite', severidade: 'baixa' };\n    if (/timeout|timed out|etimedout|esockettimedout/.test(m))\n        return { causa: 'timeout', severidade: 'media' };\n    if (/econnrefused|enotfound|econnreset|\\b50[0-4]\\b|service unavailable|bad gateway|overloaded|socket hang up/.test(m))\n        return { causa: 'indisponibilidade', severidade: 'media' };\n    if (/validation|invalid|required|missing|cannot read prop|undefined|json|parse|schema|expected/.test(m))\n        return { causa: 'dados', severidade: 'media' };\n    return { causa: 'outro', severidade: 'media' };\n}\nfunction normalizarErro(entrada) {\n    const wf = entrada?.workflow ?? {};\n    const ex = entrada?.execution ?? {};\n    const gatilho = entrada?.trigger ?? {};\n    const erroBruto = ex.error ?? gatilho.error ?? {};\n    const mensagemBruta = [erroBruto.message, erroBruto.description].filter(Boolean).join(' · ') || 'Erro sem mensagem';\n    const mensagem = redigir(mensagemBruta);\n    const no = String(ex.lastNodeExecuted ?? erroBruto?.node?.name ?? 'desconhecido');\n    const { causa, severidade } = classificar(mensagemBruta);\n    return {\n        workflow: String(wf.name ?? 'desconhecido'),\n        workflow_id: String(wf.id ?? ''),\n        no,\n        mensagem,\n        execution_id: String(ex.id ?? ''),\n        url_execucao: String(ex.url ?? ''),\n        modo: String(ex.mode ?? (gatilho.mode ? 'trigger' : '')),\n        causa,\n        severidade,\n        base_assinatura: `${wf.name ?? ''}|${no}|${causa}|${mensagem.replace(/\\d+/g, '#').slice(0, 200)}`,\n    };\n}\nfunction textoAlerta(e, formato) {\n    const icone = e.severidade === 'alta' ? '🔴' : e.severidade === 'media' ? '🟠' : '🟡';\n    if (formato === 'telegram') {\n        return [\n            `${icone} <b>Falha em automação</b> (${e.severidade})`,\n            `<b>Workflow:</b> ${escaparHtml(e.workflow)}`,\n            `<b>Nó:</b> ${escaparHtml(e.no)}`,\n            `<b>Causa:</b> ${e.causa}`,\n            `<b>Mensagem:</b> ${escaparHtml(e.mensagem.slice(0, 500))}`,\n            e.ocorrencias && e.ocorrencias > 1 ? `<b>Ocorrências:</b> ${e.ocorrencias}` : '',\n            e.url_execucao ? `<a href=\"${e.url_execucao}\">Abrir execução</a>` : '',\n        ]\n            .filter(Boolean)\n            .join('\\n');\n    }\n    return [\n        `${icone} **Falha em automação** (${e.severidade})`,\n        `**Workflow:** ${e.workflow}`,\n        `**Nó:** ${e.no}`,\n        `**Causa:** ${e.causa}`,\n        `**Mensagem:** ${e.mensagem.slice(0, 500)}`,\n        e.ocorrencias && e.ocorrencias > 1 ? `**Ocorrências:** ${e.ocorrencias}` : '',\n        e.url_execucao ? `Execução: ${e.url_execucao}` : '',\n    ]\n        .filter(Boolean)\n        .join('\\n');\n}\nfunction escaparHtml(s) {\n    return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\n}\n\n// ---- entrada ----\n\nreturn $input.all().map(i => ({ json: normalizarErro(i.json) }));"
+      }
+    },
+    {
+      "id": "6c6626ea-799b-41eb-86c7-f2b63f22737f",
+      "name": "Assinatura do erro",
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 1,
+      "position": [
+        520,
+        300
+      ],
+      "parameters": {
+        "action": "hash",
+        "type": "SHA256",
+        "value": "={{ $json.base_assinatura }}",
+        "dataPropertyName": "assinatura",
+        "encoding": "hex"
+      }
+    },
+    {
+      "id": "e87b270f-f2f2-4f33-b4e0-115f8ec383c4",
+      "name": "Registrar incidente",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        780,
+        300
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "insert into incidentes (assinatura, workflow, no, causa, severidade, mensagem, ultima_execucao_id, ultima_url)\nselect r.assinatura, r.workflow, r.no, r.causa, r.severidade, r.mensagem, r.execution_id, r.url_execucao\nfrom jsonb_to_record($1::jsonb) as r(assinatura text, workflow text, no text, causa text, severidade text, mensagem text, execution_id text, url_execucao text)\non conflict (assinatura) do update set\n  ocorrencias = incidentes.ocorrencias + 1,\n  ultima_em = now(),\n  mensagem = excluded.mensagem,\n  ultima_execucao_id = excluded.ultima_execucao_id,\n  ultima_url = excluded.ultima_url\nreturning id, ocorrencias, assinatura,\n  (ultimo_alerta_em is null or ultimo_alerta_em < now() - interval '60 minutes') as deve_alertar;",
+        "options": {
+          "queryReplacement": "={{ [ JSON.stringify($json) ] }}"
+        }
+      },
+      "credentials": {
+        "postgres": {
+          "id": "@@CRED:supabase",
+          "name": "Supabase Postgres"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 2000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "524ec0f9-d4d6-4ee1-8800-1c06f1bb2433",
+      "name": "Juntar dados do alerta",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1040,
+        300
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// ---- regras/classificar-erro.ts (gerado de TypeScript; não editar aqui) ----\nconst PADROES_SEGREDO = [\n    [/Bearer\\s+[A-Za-z0-9._\\-]+/gi, 'Bearer ***'],\n    [/(api[_-]?key|token|apikey|access_token|secret|password|senha)([\"'=:\\s]+)([^\\s\"'&,]+)/gi, '$1$2***'],\n    [/AIza[0-9A-Za-z_\\-]{20,}/g, 'AIza***'],\n    [/gsk_[0-9A-Za-z]{20,}/g, 'gsk_***'],\n    [/(ghp|github_pat)_[0-9A-Za-z_]{20,}/g, '$1_***'],\n    [/sk-[0-9A-Za-z\\-_]{16,}/g, 'sk-***'],\n    [/[A-Za-z0-9._%+\\-]+@[A-Za-z0-9.\\-]+\\.[A-Za-z]{2,}/g, '<email>'],\n    [/postgres(ql)?:\\/\\/[^\\s\"']+/gi, 'postgres://***'],\n    [/https:\\/\\/discord(app)?\\.com\\/api\\/webhooks\\/[^\\s\"']+/gi, 'https://discord.com/api/webhooks/***'],\n    [/\\b\\d{3}\\.\\d{3}\\.\\d{3}-\\d{2}\\b/g, '<cpf>'],\n];\nfunction redigir(texto) {\n    let t = String(texto ?? '');\n    for (const [re, sub] of PADROES_SEGREDO)\n        t = t.replace(re, sub);\n    return t.slice(0, 1500);\n}\nfunction classificar(mensagem) {\n    const m = mensagem.toLowerCase();\n    if (/\\b(401|403)\\b|unauthori[sz]ed|forbidden|invalid (api )?key|credential|permission|invalid_grant|token (has )?expired|api key not valid/.test(m))\n        return { causa: 'credencial', severidade: 'alta' };\n    if (/\\b402\\b|payment required|billing|insufficient (balance|funds)|quota exceeded for (the )?billing/.test(m))\n        return { causa: 'saldo', severidade: 'alta' };\n    if (/\\b429\\b|rate.?limit|too many requests|resource.?exhausted|quota/.test(m))\n        return { causa: 'limite', severidade: 'baixa' };\n    if (/timeout|timed out|etimedout|esockettimedout/.test(m))\n        return { causa: 'timeout', severidade: 'media' };\n    if (/econnrefused|enotfound|econnreset|\\b50[0-4]\\b|service unavailable|bad gateway|overloaded|socket hang up/.test(m))\n        return { causa: 'indisponibilidade', severidade: 'media' };\n    if (/validation|invalid|required|missing|cannot read prop|undefined|json|parse|schema|expected/.test(m))\n        return { causa: 'dados', severidade: 'media' };\n    return { causa: 'outro', severidade: 'media' };\n}\nfunction normalizarErro(entrada) {\n    const wf = entrada?.workflow ?? {};\n    const ex = entrada?.execution ?? {};\n    const gatilho = entrada?.trigger ?? {};\n    const erroBruto = ex.error ?? gatilho.error ?? {};\n    const mensagemBruta = [erroBruto.message, erroBruto.description].filter(Boolean).join(' · ') || 'Erro sem mensagem';\n    const mensagem = redigir(mensagemBruta);\n    const no = String(ex.lastNodeExecuted ?? erroBruto?.node?.name ?? 'desconhecido');\n    const { causa, severidade } = classificar(mensagemBruta);\n    return {\n        workflow: String(wf.name ?? 'desconhecido'),\n        workflow_id: String(wf.id ?? ''),\n        no,\n        mensagem,\n        execution_id: String(ex.id ?? ''),\n        url_execucao: String(ex.url ?? ''),\n        modo: String(ex.mode ?? (gatilho.mode ? 'trigger' : '')),\n        causa,\n        severidade,\n        base_assinatura: `${wf.name ?? ''}|${no}|${causa}|${mensagem.replace(/\\d+/g, '#').slice(0, 200)}`,\n    };\n}\nfunction textoAlerta(e, formato) {\n    const icone = e.severidade === 'alta' ? '🔴' : e.severidade === 'media' ? '🟠' : '🟡';\n    if (formato === 'telegram') {\n        return [\n            `${icone} <b>Falha em automação</b> (${e.severidade})`,\n            `<b>Workflow:</b> ${escaparHtml(e.workflow)}`,\n            `<b>Nó:</b> ${escaparHtml(e.no)}`,\n            `<b>Causa:</b> ${e.causa}`,\n            `<b>Mensagem:</b> ${escaparHtml(e.mensagem.slice(0, 500))}`,\n            e.ocorrencias && e.ocorrencias > 1 ? `<b>Ocorrências:</b> ${e.ocorrencias}` : '',\n            e.url_execucao ? `<a href=\"${e.url_execucao}\">Abrir execução</a>` : '',\n        ]\n            .filter(Boolean)\n            .join('\\n');\n    }\n    return [\n        `${icone} **Falha em automação** (${e.severidade})`,\n        `**Workflow:** ${e.workflow}`,\n        `**Nó:** ${e.no}`,\n        `**Causa:** ${e.causa}`,\n        `**Mensagem:** ${e.mensagem.slice(0, 500)}`,\n        e.ocorrencias && e.ocorrencias > 1 ? `**Ocorrências:** ${e.ocorrencias}` : '',\n        e.url_execucao ? `Execução: ${e.url_execucao}` : '',\n    ]\n        .filter(Boolean)\n        .join('\\n');\n}\nfunction escaparHtml(s) {\n    return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\n}\n\n// ---- entrada ----\n\nconst e = $('Assinatura do erro').first().json;\nconst r = $input.first().json;\nconst dados = { ...e, ocorrencias: Number(r.ocorrencias || 1), incidente_id: r.id, deve_alertar: r.deve_alertar !== false };\nreturn [{ json: { ...dados, texto_telegram: textoAlerta(dados, 'telegram'), texto_discord: textoAlerta(dados, 'discord') } }];"
+      }
+    },
+    {
+      "id": "48cb388d-fdef-4334-b572-4b9f6b99cfc1",
+      "name": "Primeira na última hora?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1300,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "1accb77a-6a9e-46bd-9a6e-d2cee57e6440",
+              "leftValue": "={{ $json.deve_alertar }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      }
+    },
+    {
+      "id": "c88dbf26-b6e5-4aaf-aafb-9bcadaa7f3a6",
+      "name": "Severidade",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        1560,
+        300
+      ],
+      "parameters": {
+        "mode": "rules",
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "loose"
+                },
+                "conditions": [
+                  {
+                    "id": "886f1855-94e8-4891-b61e-aa75e2ffc0d2",
+                    "leftValue": "={{ $json.severidade }}",
+                    "rightValue": "alta",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "alta"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "loose"
+                },
+                "conditions": [
+                  {
+                    "id": "feb612e5-68f0-4663-bd67-b4680cfd0296",
+                    "leftValue": "={{ $json.severidade }}",
+                    "rightValue": "media",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "media"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "loose"
+                },
+                "conditions": [
+                  {
+                    "id": "1ab8a27e-6ee2-4cfd-bd52-a7bea44c295c",
+                    "leftValue": "={{ $json.severidade }}",
+                    "rightValue": "baixa",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "baixa"
+            }
+          ]
+        },
+        "looseTypeValidation": true,
+        "options": {
+          "fallbackOutput": "extra",
+          "renameFallbackOutput": "outros"
+        }
+      }
+    },
+    {
+      "id": "15ab2bac-0f3b-4bd3-8f13-11d957309357",
+      "name": "Alerta Telegram",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1820,
+        300
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "sendMessage",
+        "chatId": "@@CFG:TELEGRAM_CHAT_ID",
+        "text": "={{ $json.texto_telegram }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "HTML"
+        }
+      },
+      "credentials": {
+        "telegramApi": {
+          "id": "@@CRED:telegram",
+          "name": "Telegram Bot"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 2000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "75f8eced-eb7b-459e-8f78-f1328fa4cf8c",
+      "name": "Alerta Discord",
+      "type": "n8n-nodes-base.discord",
+      "typeVersion": 2,
+      "position": [
+        1820,
+        460
+      ],
+      "parameters": {
+        "authentication": "webhook",
+        "operation": "sendLegacy",
+        "content": "={{ $json.texto_discord }}",
+        "options": {
+          "username": "Automações n8n"
+        }
+      },
+      "credentials": {
+        "discordWebhookApi": {
+          "id": "@@CRED:discord",
+          "name": "Discord Webhook"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 2000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "8d2c0c5e-af6a-49ef-a793-d183d1dfc985",
+      "name": "Marcar alerta enviado",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        2080,
+        300
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "update incidentes set ultimo_alerta_em = now() where assinatura = $1 returning id;",
+        "options": {
+          "queryReplacement": "={{ [ $('Juntar dados do alerta').first().json.assinatura ] }}"
+        }
+      },
+      "credentials": {
+        "postgres": {
+          "id": "@@CRED:supabase",
+          "name": "Supabase Postgres"
+        }
+      },
+      "onError": "continueRegularOutput",
+      "executeOnce": true
+    },
+    {
+      "id": "7fdc88d2-ba99-4bb4-b18e-0282e9c596af",
+      "name": "Só contabilizar",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1560,
+        460
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "e8b1c86a-7fb0-4abc-821d-ac0ca10e4a4b",
+      "name": "Sem banco: montar alerta",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1040,
+        460
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// ---- regras/classificar-erro.ts (gerado de TypeScript; não editar aqui) ----\nconst PADROES_SEGREDO = [\n    [/Bearer\\s+[A-Za-z0-9._\\-]+/gi, 'Bearer ***'],\n    [/(api[_-]?key|token|apikey|access_token|secret|password|senha)([\"'=:\\s]+)([^\\s\"'&,]+)/gi, '$1$2***'],\n    [/AIza[0-9A-Za-z_\\-]{20,}/g, 'AIza***'],\n    [/gsk_[0-9A-Za-z]{20,}/g, 'gsk_***'],\n    [/(ghp|github_pat)_[0-9A-Za-z_]{20,}/g, '$1_***'],\n    [/sk-[0-9A-Za-z\\-_]{16,}/g, 'sk-***'],\n    [/[A-Za-z0-9._%+\\-]+@[A-Za-z0-9.\\-]+\\.[A-Za-z]{2,}/g, '<email>'],\n    [/postgres(ql)?:\\/\\/[^\\s\"']+/gi, 'postgres://***'],\n    [/https:\\/\\/discord(app)?\\.com\\/api\\/webhooks\\/[^\\s\"']+/gi, 'https://discord.com/api/webhooks/***'],\n    [/\\b\\d{3}\\.\\d{3}\\.\\d{3}-\\d{2}\\b/g, '<cpf>'],\n];\nfunction redigir(texto) {\n    let t = String(texto ?? '');\n    for (const [re, sub] of PADROES_SEGREDO)\n        t = t.replace(re, sub);\n    return t.slice(0, 1500);\n}\nfunction classificar(mensagem) {\n    const m = mensagem.toLowerCase();\n    if (/\\b(401|403)\\b|unauthori[sz]ed|forbidden|invalid (api )?key|credential|permission|invalid_grant|token (has )?expired|api key not valid/.test(m))\n        return { causa: 'credencial', severidade: 'alta' };\n    if (/\\b402\\b|payment required|billing|insufficient (balance|funds)|quota exceeded for (the )?billing/.test(m))\n        return { causa: 'saldo', severidade: 'alta' };\n    if (/\\b429\\b|rate.?limit|too many requests|resource.?exhausted|quota/.test(m))\n        return { causa: 'limite', severidade: 'baixa' };\n    if (/timeout|timed out|etimedout|esockettimedout/.test(m))\n        return { causa: 'timeout', severidade: 'media' };\n    if (/econnrefused|enotfound|econnreset|\\b50[0-4]\\b|service unavailable|bad gateway|overloaded|socket hang up/.test(m))\n        return { causa: 'indisponibilidade', severidade: 'media' };\n    if (/validation|invalid|required|missing|cannot read prop|undefined|json|parse|schema|expected/.test(m))\n        return { causa: 'dados', severidade: 'media' };\n    return { causa: 'outro', severidade: 'media' };\n}\nfunction normalizarErro(entrada) {\n    const wf = entrada?.workflow ?? {};\n    const ex = entrada?.execution ?? {};\n    const gatilho = entrada?.trigger ?? {};\n    const erroBruto = ex.error ?? gatilho.error ?? {};\n    const mensagemBruta = [erroBruto.message, erroBruto.description].filter(Boolean).join(' · ') || 'Erro sem mensagem';\n    const mensagem = redigir(mensagemBruta);\n    const no = String(ex.lastNodeExecuted ?? erroBruto?.node?.name ?? 'desconhecido');\n    const { causa, severidade } = classificar(mensagemBruta);\n    return {\n        workflow: String(wf.name ?? 'desconhecido'),\n        workflow_id: String(wf.id ?? ''),\n        no,\n        mensagem,\n        execution_id: String(ex.id ?? ''),\n        url_execucao: String(ex.url ?? ''),\n        modo: String(ex.mode ?? (gatilho.mode ? 'trigger' : '')),\n        causa,\n        severidade,\n        base_assinatura: `${wf.name ?? ''}|${no}|${causa}|${mensagem.replace(/\\d+/g, '#').slice(0, 200)}`,\n    };\n}\nfunction textoAlerta(e, formato) {\n    const icone = e.severidade === 'alta' ? '🔴' : e.severidade === 'media' ? '🟠' : '🟡';\n    if (formato === 'telegram') {\n        return [\n            `${icone} <b>Falha em automação</b> (${e.severidade})`,\n            `<b>Workflow:</b> ${escaparHtml(e.workflow)}`,\n            `<b>Nó:</b> ${escaparHtml(e.no)}`,\n            `<b>Causa:</b> ${e.causa}`,\n            `<b>Mensagem:</b> ${escaparHtml(e.mensagem.slice(0, 500))}`,\n            e.ocorrencias && e.ocorrencias > 1 ? `<b>Ocorrências:</b> ${e.ocorrencias}` : '',\n            e.url_execucao ? `<a href=\"${e.url_execucao}\">Abrir execução</a>` : '',\n        ]\n            .filter(Boolean)\n            .join('\\n');\n    }\n    return [\n        `${icone} **Falha em automação** (${e.severidade})`,\n        `**Workflow:** ${e.workflow}`,\n        `**Nó:** ${e.no}`,\n        `**Causa:** ${e.causa}`,\n        `**Mensagem:** ${e.mensagem.slice(0, 500)}`,\n        e.ocorrencias && e.ocorrencias > 1 ? `**Ocorrências:** ${e.ocorrencias}` : '',\n        e.url_execucao ? `Execução: ${e.url_execucao}` : '',\n    ]\n        .filter(Boolean)\n        .join('\\n');\n}\nfunction escaparHtml(s) {\n    return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\n}\n\n// ---- entrada ----\n\nconst e = $('Assinatura do erro').first().json;\nconst d = { ...e, mensagem: e.mensagem + ' [log indisponível: incidente não agrupado]' };\nreturn [{ json: { ...d, texto_telegram: textoAlerta(d, 'telegram'), texto_discord: textoAlerta(d, 'discord') } }];"
+      }
+    },
+    {
+      "id": "b7f2f740-19b0-4338-a411-099bfb553944",
+      "name": "Sem banco: Telegram",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1300,
+        460
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "sendMessage",
+        "chatId": "@@CFG:TELEGRAM_CHAT_ID",
+        "text": "={{ $json.texto_telegram }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "HTML"
+        }
+      },
+      "credentials": {
+        "telegramApi": {
+          "id": "@@CRED:telegram",
+          "name": "Telegram Bot"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "2832a10e-cb50-4beb-be28-1f91766b3f9e",
+      "name": "Sem Telegram: Discord",
+      "type": "n8n-nodes-base.discord",
+      "typeVersion": 2,
+      "position": [
+        2080,
+        460
+      ],
+      "parameters": {
+        "authentication": "webhook",
+        "operation": "sendLegacy",
+        "content": "={{ $('Juntar dados do alerta').isExecuted ? $('Juntar dados do alerta').first().json.texto_discord : $('Sem banco: montar alerta').first().json.texto_discord }}",
+        "options": {
+          "username": "Automações n8n"
+        }
+      },
+      "credentials": {
+        "discordWebhookApi": {
+          "id": "@@CRED:discord",
+          "name": "Discord Webhook"
+        }
+      },
+      "onError": "continueRegularOutput"
+    }
+  ],
+  "connections": {
+    "Erro em workflow": {
+      "main": [
+        [
+          {
+            "node": "Normalizar e classificar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalizar e classificar": {
+      "main": [
+        [
+          {
+            "node": "Assinatura do erro",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Assinatura do erro": {
+      "main": [
+        [
+          {
+            "node": "Registrar incidente",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Registrar incidente": {
+      "main": [
+        [
+          {
+            "node": "Juntar dados do alerta",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Sem banco: montar alerta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Juntar dados do alerta": {
+      "main": [
+        [
+          {
+            "node": "Primeira na última hora?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Primeira na última hora?": {
+      "main": [
+        [
+          {
+            "node": "Severidade",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Só contabilizar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Severidade": {
+      "main": [
+        [
+          {
+            "node": "Alerta Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Alerta Discord",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Alerta Discord",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Alerta Discord",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Alerta Telegram": {
+      "main": [
+        [
+          {
+            "node": "Marcar alerta enviado",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Sem Telegram: Discord",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Alerta Discord": {
+      "main": [
+        [
+          {
+            "node": "Marcar alerta enviado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sem banco: montar alerta": {
+      "main": [
+        [
+          {
+            "node": "Sem banco: Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sem banco: Telegram": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Sem Telegram: Discord",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Sao_Paulo",
+    "saveManualExecutions": true,
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "all",
+    "saveExecutionProgress": true
+  },
+  "meta": {
+    "codigo": "F14-A",
+    "gerado_por": "scripts/n8n/gerar.ts"
+  }
+}
