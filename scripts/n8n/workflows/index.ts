@@ -14,5 +14,6 @@ import { av1 } from './av1.ts';
 import { av2 } from './av2.ts';
 import { av3 } from './av3.ts';
 import { av4 } from './av4.ts';
+import { f14b } from './f14b.ts';
 
-export const WORKFLOWS: Array<() => WorkflowJson> = [subLog, f14a, setupGmail, f01, f07, f07Sla, f06, av1r, av1, av2, av3, av4];
+export const WORKFLOWS: Array<() => WorkflowJson> = [subLog, f14a, setupGmail, f01, f07, f07Sla, f06, av1r, av1, av2, av3, av4, f14b];

@@ -1,0 +1,605 @@
+{
+  "name": "[F14-B] Relatório diário de erros",
+  "nodes": [
+    {
+      "id": "5d2f1871-3b78-4339-bb96-4ee9d2a45564",
+      "name": "Todo dia às 08:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        300
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 8 * * *"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "7cfad8b9-c522-4f0d-8bc8-0a565cf32bd4",
+      "name": "Incidentes das últimas 24 h",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        260,
+        300
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "select workflow, causa, severidade, sum(ocorrencias)::int as ocorrencias, max(ultima_em) as ultima_em, max(mensagem) as exemplo\nfrom incidentes where ultima_em > now() - interval '24 hours'\ngroup by workflow, causa, severidade order by ocorrencias desc limit 50;",
+        "options": {}
+      },
+      "credentials": {
+        "postgres": {
+          "id": "@@CRED:supabase",
+          "name": "Supabase Postgres"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "onError": "continueRegularOutput",
+      "alwaysOutputData": true
+    },
+    {
+      "id": "dcb00f69-3521-482a-b475-1ec60cad0bf4",
+      "name": "Execuções com erro (API n8n)",
+      "type": "n8n-nodes-base.n8n",
+      "typeVersion": 1,
+      "position": [
+        260,
+        460
+      ],
+      "parameters": {
+        "resource": "execution",
+        "operation": "getAll",
+        "returnAll": false,
+        "limit": 100,
+        "filters": {
+          "status": "error"
+        },
+        "options": {}
+      },
+      "credentials": {
+        "n8nApi": {
+          "id": "@@CRED:n8nApi",
+          "name": "n8n API (local)"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "onError": "continueRegularOutput",
+      "alwaysOutputData": true
+    },
+    {
+      "id": "3585dcb5-d150-4751-bfe5-d9335d3be1b3",
+      "name": "Juntar fontes",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        520,
+        300
+      ],
+      "parameters": {
+        "mode": "append",
+        "numberInputs": 2
+      }
+    },
+    {
+      "id": "ac783222-4f9d-4531-9204-bc41473ebbdb",
+      "name": "Consolidar",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        780,
+        300
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const limite = Date.now() - 24 * 3600 * 1000;\nconst itens = $input.all().map(i => i.json);\nconst incidentes = itens.filter(i => i.causa && i.workflow);\nconst execs = itens.filter(i => i.id && i.workflowId && (i.status === 'error' || i.finished === false) && Date.parse(i.startedAt || i.stoppedAt || 0) > limite);\nconst porWorkflow = {};\nfor (const e of execs) porWorkflow[e.workflowId] = (porWorkflow[e.workflowId] || 0) + 1;\nconst totalOcorrencias = incidentes.reduce((s, i) => s + Number(i.ocorrencias || 0), 0);\nreturn [{ json: {\n  dia: new Date().toISOString().slice(0, 10),\n  incidentes: incidentes.map(i => ({ workflow: i.workflow, causa: i.causa, severidade: i.severidade, ocorrencias: Number(i.ocorrencias || 0), exemplo: String(i.exemplo || '').slice(0, 200) })),\n  total_incidentes: incidentes.length,\n  total_ocorrencias: totalOcorrencias,\n  execucoes_com_erro: execs.length,\n  execucoes_por_workflow: porWorkflow,\n} }];"
+      }
+    },
+    {
+      "id": "484adb88-c6df-4f53-93eb-777ddaa9142a",
+      "name": "Houve falhas?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1040,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "64a6d140-83ff-4898-a5e2-54cdbe79e9fd",
+              "leftValue": "={{ $json.total_incidentes > 0 || $json.execucoes_com_erro > 0 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      }
+    },
+    {
+      "id": "7a2a31fd-d0e8-4d4a-8b2a-3127c865b4a3",
+      "name": "Aviso: 24 h sem falhas",
+      "type": "n8n-nodes-base.discord",
+      "typeVersion": 2,
+      "position": [
+        1300,
+        300
+      ],
+      "parameters": {
+        "authentication": "webhook",
+        "operation": "sendLegacy",
+        "content": "=✅ Automações: nenhuma falha registrada nas últimas 24 h ({{ $json.dia }}).",
+        "options": {
+          "username": "Automações n8n"
+        }
+      },
+      "credentials": {
+        "discordWebhookApi": {
+          "id": "@@CRED:discord",
+          "name": "Discord Webhook"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "c4c4ba72-93d4-44d3-8345-5095f9a9b0e0",
+      "name": "Analisar causas",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        1300,
+        460
+      ],
+      "parameters": {
+        "promptType": "define",
+        "text": "=Incidentes das últimas 24 h (agrupados): {{ JSON.stringify($json.incidentes) }}\nExecuções com erro por workflow (id → quantidade): {{ JSON.stringify($json.execucoes_por_workflow) }}\nTotal de ocorrências: {{ $json.total_ocorrencias }}",
+        "hasOutputParser": true,
+        "needsFallback": true,
+        "messages": {
+          "messageValues": [
+            {
+              "type": "SystemMessagePromptTemplate",
+              "message": "Você é o analista de confiabilidade de um conjunto de automações n8n (triagem de e-mails, reembolsos, reclamações, agenda de voluntariado).\nAnalise as falhas e responda em português: resumo (2 frases), principais_causas (até 5, com causa, workflows afetados e acao_sugerida prática),\ntendencia (melhorou, piorou ou estavel; use \"estavel\" se não houver base de comparação). Não invente números."
+            }
+          ]
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "id": "d4abbeaf-365c-46d5-b55f-7fb70ba0e117",
+      "name": "Analisar causas · Gemini",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        1260,
+        680
+      ],
+      "parameters": {
+        "modelName": "models/gemini-3.8-flash",
+        "options": {
+          "temperature": 0.2,
+          "maxOutputTokens": 2048
+        }
+      },
+      "credentials": {
+        "googlePalmApi": {
+          "id": "@@CRED:gemini",
+          "name": "Gemini (faturamento)"
+        }
+      }
+    },
+    {
+      "id": "d438d6af-550b-4a85-a69d-4e4ced1ce903",
+      "name": "Analisar causas · Groq reserva",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        1420,
+        680
+      ],
+      "parameters": {
+        "model": "openai/gpt-oss-20b",
+        "options": {
+          "temperature": 0.2,
+          "maxTokensToSample": 2048
+        }
+      },
+      "credentials": {
+        "groqApi": {
+          "id": "@@CRED:groq",
+          "name": "Groq (reserva)"
+        }
+      }
+    },
+    {
+      "id": "0520b893-5833-4a98-b81c-a5edfd95d261",
+      "name": "Analisar causas · Formato",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        1580,
+        680
+      ],
+      "parameters": {
+        "schemaType": "fromJson",
+        "jsonSchemaExample": "{\n  \"resumo\": \"...\",\n  \"principais_causas\": [\n    {\n      \"causa\": \"credencial\",\n      \"workflows\": [\n        \"[F01] Triagem de e-mails de suporte\"\n      ],\n      \"acao_sugerida\": \"Renovar o OAuth do Gmail.\"\n    }\n  ],\n  \"tendencia\": \"estavel\"\n}"
+      }
+    },
+    {
+      "id": "de5ef3a1-d0d9-4fa9-8a2c-0ac6dfc304e9",
+      "name": "Montar relatório",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1560,
+        300
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const d = $('Consolidar').first().json;\nconst a = $input.first().json.output ?? null;\nconst linhas = [\n  '📊 **Relatório diário de automações** — ' + d.dia,\n  'Incidentes: ' + d.total_incidentes + ' · Ocorrências: ' + d.total_ocorrencias + ' · Execuções com erro: ' + d.execucoes_com_erro,\n];\nif (a) {\n  linhas.push('', a.resumo || '');\n  for (const c of (a.principais_causas || []).slice(0, 5)) linhas.push('• **' + c.causa + '** (' + (c.workflows || []).join(', ') + '): ' + c.acao_sugerida);\n  linhas.push('Tendência: ' + (a.tendencia || 'estavel'));\n} else {\n  linhas.push('', '(análise automática indisponível)');\n  for (const i of d.incidentes.slice(0, 8)) linhas.push('• ' + i.workflow + ' — ' + i.causa + ' (' + i.severidade + '): ' + i.ocorrencias + 'x');\n}\nreturn [{ json: { ...d, analise: a, texto: linhas.join('\\n').slice(0, 1900) } }];"
+      }
+    },
+    {
+      "id": "820c5e47-5efd-4bea-b8e9-e7acdf8542be",
+      "name": "Relatório no Discord",
+      "type": "n8n-nodes-base.discord",
+      "typeVersion": 2,
+      "position": [
+        1820,
+        300
+      ],
+      "parameters": {
+        "authentication": "webhook",
+        "operation": "sendLegacy",
+        "content": "={{ $json.texto }}",
+        "options": {
+          "username": "Automações n8n"
+        }
+      },
+      "credentials": {
+        "discordWebhookApi": {
+          "id": "@@CRED:discord",
+          "name": "Discord Webhook"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "63ac7b30-f901-4312-8fc4-4cb029733478",
+      "name": "Guardar relatório",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        2080,
+        300
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "insert into relatorios_erros (total_incidentes, total_ocorrencias, analise) values ($1, $2, $3::jsonb) returning id;",
+        "options": {
+          "queryReplacement": "={{ [ $('Montar relatório').first().json.total_incidentes, $('Montar relatório').first().json.total_ocorrencias, JSON.stringify($('Montar relatório').first().json.analise ?? {}) ] }}"
+        }
+      },
+      "credentials": {
+        "postgres": {
+          "id": "@@CRED:supabase",
+          "name": "Supabase Postgres"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "4dcacbaa-4253-4cec-bb30-7bc3e6e9914a",
+      "name": "Log: relatório",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2340,
+        300
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "af446d9a-e7ea-4e4b-8a96-e83b6fffec4b",
+              "name": "workflow",
+              "value": "={{ $workflow.name }}",
+              "type": "string"
+            },
+            {
+              "id": "29b584ea-50cc-4065-939a-8415a8ca8b17",
+              "name": "execution_id",
+              "value": "={{ $execution.id }}",
+              "type": "string"
+            },
+            {
+              "id": "c44fbb54-2551-4c4f-ad25-17ebf012ea55",
+              "name": "etapa",
+              "value": "fim",
+              "type": "string"
+            },
+            {
+              "id": "1de2321b-8897-4e4f-8682-381179634be0",
+              "name": "status",
+              "value": "ok",
+              "type": "string"
+            },
+            {
+              "id": "8b609e0f-1a55-43d3-b8b9-5d5761cc85d1",
+              "name": "chave_idempotencia",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "0f3b54cd-5d39-4caf-99eb-fe948541732e",
+              "name": "resumo",
+              "value": "={{ { incidentes: $('Montar relatório').first().json.total_incidentes, execucoes_com_erro: $('Montar relatório').first().json.execucoes_com_erro } }}",
+              "type": "object"
+            },
+            {
+              "id": "510ae552-68bf-4223-842e-f298b241d396",
+              "name": "erro",
+              "value": "",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": false,
+        "options": {}
+      },
+      "executeOnce": true
+    },
+    {
+      "id": "31466f61-dda1-43bc-b92e-cc695db00c5d",
+      "name": "Registrar log: relatório",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        2600,
+        300
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "@@WF:SUB-LOG"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": false
+        }
+      },
+      "onError": "continueRegularOutput",
+      "executeOnce": true
+    }
+  ],
+  "connections": {
+    "Analisar causas · Gemini": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Analisar causas",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Analisar causas · Groq reserva": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Analisar causas",
+            "type": "ai_languageModel",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Analisar causas · Formato": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Analisar causas",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log: relatório": {
+      "main": [
+        [
+          {
+            "node": "Registrar log: relatório",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Todo dia às 08:00": {
+      "main": [
+        [
+          {
+            "node": "Incidentes das últimas 24 h",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Execuções com erro (API n8n)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Incidentes das últimas 24 h": {
+      "main": [
+        [
+          {
+            "node": "Juntar fontes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execuções com erro (API n8n)": {
+      "main": [
+        [
+          {
+            "node": "Juntar fontes",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Juntar fontes": {
+      "main": [
+        [
+          {
+            "node": "Consolidar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Consolidar": {
+      "main": [
+        [
+          {
+            "node": "Houve falhas?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Houve falhas?": {
+      "main": [
+        [
+          {
+            "node": "Analisar causas",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Aviso: 24 h sem falhas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Analisar causas": {
+      "main": [
+        [
+          {
+            "node": "Montar relatório",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Montar relatório",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Montar relatório": {
+      "main": [
+        [
+          {
+            "node": "Relatório no Discord",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Relatório no Discord": {
+      "main": [
+        [
+          {
+            "node": "Guardar relatório",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Guardar relatório": {
+      "main": [
+        [
+          {
+            "node": "Log: relatório",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Sao_Paulo",
+    "saveManualExecutions": true,
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "all",
+    "saveExecutionProgress": true,
+    "errorWorkflow": "@@WF:F14-A"
+  },
+  "meta": {
+    "codigo": "F14-B",
+    "gerado_por": "scripts/n8n/gerar.ts"
+  }
+}
