@@ -51,6 +51,20 @@ export function resolver(
 ): Record<string, unknown> {
   const { _meta, ...resto } = wf;
   void _meta;
+  // Groq é reserva opcional: sem a credencial, o modelo de reserva vira o Gemini Flash-Lite.
+  if (!creds.groq?.id) {
+    resto.nodes = resto.nodes.map((n) =>
+      n.type === '@n8n/n8n-nodes-langchain.lmChatGroq'
+        ? {
+            ...n,
+            type: '@n8n/n8n-nodes-langchain.lmChatGoogleGemini',
+            typeVersion: 1.2,
+            parameters: { modelName: 'models/gemini-3.5-flash-lite', options: { temperature: 0.2, maxOutputTokens: 2048 } },
+            credentials: { googlePalmApi: { id: '@@CRED:gemini', name: 'Gemini (faturamento)' } },
+          }
+        : n,
+    );
+  }
   const texto = JSON.stringify(resto)
     .replace(/@@CRED:([a-zA-Z0-9]+)/g, (_m, k: string) => {
       if (creds[k]?.id) return creds[k].id;
@@ -120,7 +134,7 @@ async function main(): Promise<void> {
       console.log('  Rode `npm run n8n:credenciais`, preencha scripts/.env e publique as dependências antes.');
       continue;
     }
-    let id = estado.workflows[codigo]?.id;
+    let id: string | undefined = estado.workflows[codigo]?.id;
     try {
       if (id) {
         try {

@@ -322,12 +322,22 @@ export function gmailAprovacao(para: string, assunto: string, html: string, hora
   };
 }
 
-export function sheetsLer(planilha: string, aba: string): Record<string, unknown> {
-  return { operation: 'read', documentId: rlId(planilha), sheetName: rlNome(aba), options: {} };
+/** Lê uma aba (valores formatados como na tela); `filtro` = [coluna, valor ou expressão]. */
+export function sheetsLer(planilha: string, aba: string, filtro?: [string, string]): Record<string, unknown> {
+  const p: Record<string, unknown> = {
+    resource: 'sheet',
+    operation: 'read',
+    documentId: rlId(planilha),
+    sheetName: rlNome(aba),
+    options: { outputFormatting: { values: { general: 'FORMATTED_VALUE', date: 'FORMATTED_STRING' } } },
+  };
+  if (filtro) p.filtersUI = { values: [{ lookupColumn: filtro[0], lookupValue: filtro[1] }] };
+  return p;
 }
 
 export function sheetsAnexar(planilha: string, aba: string): Record<string, unknown> {
   return {
+    resource: 'sheet',
     operation: 'append',
     documentId: rlId(planilha),
     sheetName: rlNome(aba),
@@ -417,6 +427,21 @@ export function executarWorkflow(idExpr: string, esperar = true): Record<string,
     mode: 'once',
     options: { waitForSubWorkflow: esperar },
   };
+}
+
+/**
+ * Chamada ao app da Web do Apps Script da Agenda Voluntária.
+ * O token vai na query (?token=) pela credencial Query Auth "appsScript".
+ * `corpo` é uma expressão JS de objeto, ex.: "{ atividade_id: $json.id }".
+ */
+export function appsScript(acao: string, corpo = '{}', timeoutMs = 30000): Record<string, unknown> {
+  return http({
+    metodo: 'POST',
+    url: '@@CFG:APPS_SCRIPT_URL',
+    credGenerica: 'httpQueryAuth',
+    corpoJson: `={{ JSON.stringify(Object.assign({ acao: '${acao}' }, ${corpo})) }}`,
+    timeoutMs,
+  });
 }
 
 export function agendar(cron: string): Record<string, unknown> {

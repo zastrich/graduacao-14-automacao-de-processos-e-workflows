@@ -1,0 +1,14 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "allowImportingTsExtensions": true,
+    "noEmit": true,
+    "strict": true,
+    "noUnusedLocals": true,
+    "skipLibCheck": true,
+    "types": ["node"]
+  },
+  "include": ["lib/**/*.ts", "regras/**/*.ts", "workflows/**/*.ts", "tests/**/*.ts", "gerar.ts", "validar.ts", "publicar.ts", "criar-credenciais.ts", "aplicar-sql.ts", "status.ts", "ver-definicao.ts"]
+}
