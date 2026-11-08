@@ -8,5 +8,6 @@ import { f14a } from './f14a.ts';
 import { setupGmail } from './setup-gmail.ts';
 import { f01 } from './f01.ts';
 import { f07, f07Sla } from './f07.ts';
+import { f06 } from './f06.ts';
 
-export const WORKFLOWS: Array<() => WorkflowJson> = [subLog, f14a, setupGmail, f01, f07, f07Sla];
+export const WORKFLOWS: Array<() => WorkflowJson> = [subLog, f14a, setupGmail, f01, f07, f07Sla, f06];
