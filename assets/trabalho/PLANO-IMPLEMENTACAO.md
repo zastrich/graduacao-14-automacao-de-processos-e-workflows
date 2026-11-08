@@ -8,7 +8,7 @@ ROBERT FERNANDO SCHWEPPE
 **Disciplina:** Automação de Processos e Workflows
 **Base:** `assets/trabalho/PLANEJAMENTO-FLUXOS.md` (sugestões 1, 6, 7 e 14) e o pedido de uma agenda de voluntariado para a instituição.
 **Data:** 07/11/2026
-**Status:** aguardando aprovação
+**Status:** aprovado em 07/11/2026; implementação concluída em 08/11/2026 (sem execução real). Pendentes: chaves, publicação e testes (ver seção 10 e `CONFIGURACAO.md`).
 
 ---
 
@@ -661,38 +661,94 @@ Atualizado pela execução ao fim de cada tarefa. Status: ⬜ pendente · 🔄 e
 
 | Onda | Status | Início | Fim | Commit | Notas |
 |---|---|---|---|---|---|
-| 0. Preparação e cópia | ⬜ | | | | |
-| 1. Fundação e F14-A | ⬜ | | | | |
-| 2. F01 | ⬜ | | | | |
-| 3. F07 | ⬜ | | | | |
-| 4. F06 | ⬜ | | | | |
-| 5. Base da Agenda | ⬜ | | | | |
-| 6. AV-1 | ⬜ | | | | |
-| 7. AV-2 | ⬜ | | | | |
-| 8. AV-3 e AV-4 | ⬜ | | | | |
-| 9. F14-B e consolidação | ⬜ | | | | |
+| 0. Preparação e cópia | ✅ implementada | 07/11 | 08/11 | d6bfe01 | Cópia de `.n8n/` (D1), n8n 2.43.8 local, gerador/validador/publicador em TypeScript |
+| 1. Fundação e F14-A | ✅ implementada | 08/11 | 08/11 | dd25872 | SUB-LOG + F14-A; schema SQL do Supabase em `n8n/sql/001-schema.sql` |
+| 2. F01 | ✅ implementada | 08/11 | 08/11 | 78f2773 | Inclui SETUP-GMAIL para descobrir IDs de marcadores |
+| 3. F07 | ✅ implementada | 08/11 | 08/11 | 9facf68 | F07 v2 + F07-SLA; LLM trocado de OpenAI para Gemini |
+| 4. F06 | ✅ implementada | 08/11 | 08/11 | 0b3294f, 3ec97a8 | Leitura da nota pelo Gemini (imagem/PDF) |
+| 5. Base da Agenda | ✅ implementada | 08/11 | 08/11 | a5a3325 | Apps Script com LockService (D3) e simulação em memória |
+| 6. AV-1 | ✅ implementada | 08/11 | 08/11 | e0a46b6 | AV-1 + AV-1R (revisão da coordenação) |
+| 7. AV-2 | ✅ implementada | 08/11 | 08/11 | e007756 | |
+| 8. AV-3 e AV-4 | ✅ implementada | 08/11 | 08/11 | e3174a0, a45a007 | Certificado PDF devolvido pelo Form completion |
+| 9. F14-B e consolidação | ✅ implementada | 08/11 | 08/11 | 23097cb + commit de docs | README, `CONFIGURACAO.md`, `arquivar-anteriores.ts` |
+
+"Implementada" significa: workflow gerado, validado estaticamente (`@n8n/workflow-sdk` + checagem de chaves desconhecidas), testes unitários passando e commit feito. **Nenhum fluxo foi publicado nem executado ainda**: isso depende das chaves (seção 4 de `CONFIGURACAO.md`) e da liberação para testes.
 
 ## 10.1 Resultado do spike de nós (W1.T5)
 
+Conferido contra as definições de nós do n8n 2.43.8 instalado em `n8n/instancia/node_modules` (`scripts/n8n/ver-definicao.ts`).
+
 | Nó | Tipo | Versão | Disponível | Observação |
 |---|---|---|---|---|
-| (preenchido na Onda 1) | | | | |
+| Form Trigger | `n8n-nodes-base.formTrigger` | 2.6 | ✅ | "Respond When" padrão; fluxo termina em nós Form completion |
+| Form | `n8n-nodes-base.form` | 2.5 | ✅ | Páginas com `defineForm:'json'` para dropdowns dinâmicos; `returnBinary` no AV-3 |
+| Gmail | `n8n-nodes-base.gmail` | 2.2 | ✅ | Envio e send-and-wait (aprovação) |
+| Gmail Trigger | `n8n-nodes-base.gmailTrigger` | 1.4 | ✅ | |
+| Telegram | `n8n-nodes-base.telegram` | 1.2 | ✅ | Send-and-wait para aprovação |
+| Google Gemini | `@n8n/n8n-nodes-langchain.googleGemini` | 1.2 | ✅ | Análise de imagem/documento (F06) |
+| Gemini Chat Model | `@n8n/n8n-nodes-langchain.lmChatGoogleGemini` | 1.2 | ✅ | |
+| Groq Chat Model | `@n8n/n8n-nodes-langchain.lmChatGroq` | 1 | ✅ | Opcional; trocado por Gemini Flash-Lite se a credencial faltar |
+| Basic LLM Chain | `@n8n/n8n-nodes-langchain.chainLlm` | 1.9 | ✅ | `needsFallback` com modelo reserva na entrada 1 |
+| Structured Output Parser | `@n8n/n8n-nodes-langchain.outputParserStructured` | 1.3 | ✅ | |
+| Sentiment Analysis | `@n8n/n8n-nodes-langchain.sentimentAnalysis` | 1.1 | ✅ | F07 |
+| Information Extractor | `@n8n/n8n-nodes-langchain.informationExtractor` | 1.2 | ✅ | |
+| Remove Duplicates | `n8n-nodes-base.removeDuplicates` | 2 | ✅ | |
+| Crypto | `n8n-nodes-base.crypto` | 1 | ✅ | |
+| Postgres | `n8n-nodes-base.postgres` | 2.6 | ✅ | `queryReplacement` + `jsonb_to_record` |
+| Discord | `n8n-nodes-base.discord` | 2 | ✅ | Webhook com `operation:'sendLegacy'`; aviso do validador na whitelist |
+| Error Trigger | `n8n-nodes-base.errorTrigger` | 1 | ✅ | |
+| n8n | `n8n-nodes-base.n8n` | 1 | ✅ | F14-B |
+| Convert to File | `n8n-nodes-base.convertToFile` | 1.1 | ✅ | |
+| Execute Workflow | `n8n-nodes-base.executeWorkflow` | 1.3 | ✅ | Chamada do SUB-LOG |
+| Execute Workflow Trigger | `n8n-nodes-base.executeWorkflowTrigger` | 1.1 | ✅ | |
+| HTTP Request | `n8n-nodes-base.httpRequest` | 4.2 | ✅ | Notion, leitura de cards do Trello e Apps Script (`httpQueryAuth`) |
+| Google Sheets | `n8n-nodes-base.googleSheets` | 4.5 | ✅ | |
+| Google Drive | `n8n-nodes-base.googleDrive` | 3 | ✅ | |
+| Trello | `n8n-nodes-base.trello` | 1 | ✅ | Criar, atualizar e comentar |
+| Merge | `n8n-nodes-base.merge` | 3.2 | ✅ | |
+| If | `n8n-nodes-base.if` | 2.3 | ✅ | |
+| Switch | `n8n-nodes-base.switch` | 3.4 | ✅ | |
+| Set | `n8n-nodes-base.set` | 3.4 | ✅ | |
 
 ## 10.2 Itens obrigatórios por fluxo (preenchido na Onda 9)
 
-| Item | F01 | F06 | F07 | F14 | AV-1 | AV-2 | AV-3 |
-|---|---|---|---|---|---|---|---|
-| Trigger | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
-| Múltiplas etapas | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
-| Dois ou mais serviços externos | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
-| Manipulação de dados | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
-| Condicionais | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
-| IA | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
-| Persistência | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
-| Tratamento de erros | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
-| Evidência de execução | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
-| Credenciais seguras | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+Legenda: ✅ implementado no workflow gerado (conferido nos JSONs de `n8n/workflows/`) · ⏳ depende de execução real (chaves + liberação de testes).
+
+| Item | F01 | F06 | F07 | F14 (A+B) | AV-1 | AV-2 | AV-3 | AV-4 |
+|---|---|---|---|---|---|---|---|---|
+| Trigger | ✅ Gmail Trigger | ✅ Form Trigger | ✅ Form Trigger + Schedule (SLA) | ✅ Error Trigger + Schedule | ✅ Form Trigger | ✅ Form Trigger | ✅ Form Trigger | ✅ Schedule |
+| Múltiplas etapas | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Dois ou mais serviços externos | ✅ Gmail, Gemini, Notion, Telegram | ✅ Gemini, BrasilAPI, Sheets, Drive, Telegram, Gmail | ✅ Gemini, Supabase, Trello, Discord, Gmail | ✅ Supabase, Telegram, Discord, Gemini, API n8n | ✅ Gemini, Sheets, Apps Script, Gmail | ✅ Gemini, Sheets, Apps Script, Gmail | ✅ Sheets, Apps Script, Gemini, Gmail | ✅ Apps Script, Sheets, Gemini, Gmail |
+| Manipulação de dados | ✅ Code, Crypto, Remove Duplicates | ✅ Code, Set | ✅ Code, Crypto | ✅ Code, Merge | ✅ Code, Set | ✅ Code, Set | ✅ Code, Crypto, Convert to File | ✅ Code, Split Out, Aggregate |
+| Condicionais | ✅ If, Switch | ✅ If, Switch | ✅ If, Switch | ✅ If, Switch | ✅ If, Switch | ✅ If, Switch | ✅ If | ✅ If |
+| IA | ✅ Gemini (chain + parser) | ✅ Gemini (análise de documento) | ✅ Sentiment + Gemini | ✅ Gemini (B) | ✅ Gemini + Groq opcional | ✅ Gemini | ✅ Gemini | ✅ Gemini + Groq opcional |
+| Persistência | ✅ Notion + SUB-LOG | ✅ Sheets + Drive | ✅ Supabase + Trello | ✅ Supabase | ✅ Planilha via Apps Script | ✅ Planilha via Apps Script | ✅ Planilha + PDF no Drive via Apps Script | ✅ Planilha via Apps Script |
+| Tratamento de erros | ✅ errorWorkflow = F14-A, onError/retry em 12 nós | ✅ F14-A, 13 nós | ✅ F14-A, 18 nós (+3 no SLA) | ✅ A: 6 nós; B: F14-A, 7 nós | ✅ F14-A, 9 nós | ✅ F14-A, 10 nós | ✅ F14-A, 10 nós | ✅ F14-A, 8 nós |
+| Evidência de execução | ⏳ | ⏳ | ⏳ | ⏳ | ⏳ | ⏳ | ⏳ | ⏳ |
+| Credenciais seguras | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+
+"Credenciais seguras": nenhum segredo aparece nos JSONs. Os workflows usam os marcadores `@@CRED:<chave>`, `@@WF:<código>` e `@@CFG:<ENV>`, que `publicar.ts` resolve na hora de publicar a partir de `scripts/.env` (gitignored) e de `scripts/n8n/.credenciais.json`. O token do Apps Script fica numa credencial `httpQueryAuth` do n8n.
 
 ## 10.3 Log de execução
 
-(Entradas datadas com o que foi feito, decisões tomadas durante a execução e bloqueios.)
+**07/11/2026**
+- Plano aprovado com as decisões D1–D8, sem alterações.
+- Repositório git iniciado; commit do estado inicial (ce9c46e).
+
+**08/11/2026**
+- **Onda 0 (d6bfe01).** Cópia de `n8n/instancia/.n8n/` e dos artefatos do trabalho anterior (JSONs v1 em `n8n/workflows/referencia/`). n8n 2.43.8 instalado localmente. O npm avisou que scripts de instalação foram bloqueados (allow-scripts), mas os binários nativos de sqlite3 e isolated-vm estão presentes; a execução ainda não foi testada.
+- **Desvio:** cada fluxo é definido em `scripts/n8n/workflows/<fluxo>.ts` e gerado por `gerar.ts`, em vez de um `montar-*.ts` por fluxo. Motivo: um único gerador com helpers (`lib/nos.ts`) gera JSON determinístico e permite validar tudo com o mesmo comando. `build-code-nodes.ts` foi substituído por `lib/bundle.ts`.
+- **Desvio:** o validador estático é o `validateWorkflow` do `@n8n/workflow-sdk` com os schemas de nós da versão instalada, somado a uma checagem própria de chaves desconhecidas.
+- **Ondas 1–4 (dd25872, 78f2773, 9facf68, 0b3294f).** SUB-LOG, F14-A, F01 (+SETUP-GMAIL), F07 v2 (+SLA) e F06.
+- **Desvio:** o F07 deixou de usar OpenAI e passou a usar Gemini, conforme a preferência por Gemini faturado.
+- **Desvio:** o Discord usa a credencial de webhook com `operation:'sendLegacy'`. O schema do validador não conhece essa operação, então o aviso foi colocado numa lista de exceções.
+- **Desvio:** as leituras de Notion e de cards do Trello usam HTTP Request com credencial pré-definida; criar, atualizar e comentar no Trello usa o nó nativo v1.
+- **Ondas 5–8 (a5a3325, e0a46b6, e007756, e3174a0, a45a007).** Apps Script `agenda-voluntaria.gs` com as ações ping, gerarGrade, reservar, revisar, inscrever, encerrar e certificado, todas as gravações sob LockService. Fluxos AV-1, AV-1R, AV-2, AV-3 e AV-4.
+- **Desvio:** o Apps Script foi testado por uma simulação em memória (`tests/apps-script`, via `vm`), porque a implantação real depende da conta do usuário.
+- **Desvio:** o token do Apps Script vai na query string, porque o Apps Script não lê cabeçalhos da requisição.
+- **Desvio:** o Groq ficou opcional (só AV-1, AV-4 e F14-B, sem dados pessoais). Se a credencial `groq` não existir, `publicar.ts` troca esses nós por Gemini Flash-Lite.
+- **Onda 9 (23097cb).** F14-B antecipado para a mesma rodada das demais ondas, já que não dependia de execução.
+- **Consolidação.** `README.md` na raiz, `CONFIGURACAO.md` (guia de chaves e implantação) e `arquivar-anteriores.ts` (arquiva os workflows antigos da instância copiada antes de publicar).
+- **Desvio:** os scripts `criar-cred-trello.ts`, `criar-cred-n8napi.ts` e `criar-cred-n8n-header.ts` foram removidos, porque gravavam o formato antigo do mapa de credenciais; `criar-credenciais.ts` cobre esses casos. Os scripts de Trello passaram a ler `TRELLO_*` do `.env`.
+- **Verificação estática:** 13 workflows válidos, 51 testes passando, `tsc` sem erros, 58 nós Code e 299 expressões sem erro de sintaxe.
+- **Bloqueio:** publicação e testes reais aguardam as chaves (`CONFIGURACAO.md`) e a liberação do usuário. A D8 (copiar segredos do `.env` antigo) não foi aplicada, porque depende de confirmação; `N8N_API_KEY` está vazia.

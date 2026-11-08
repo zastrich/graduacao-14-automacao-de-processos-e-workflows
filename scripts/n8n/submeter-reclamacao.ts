@@ -1,4 +1,4 @@
-/** Submete uma reclamação ao Form Trigger de produção via POST. Uso: tsx submeter-reclamacao.ts <caso> */
+/** Submete uma reclamação ao formulário de produção do F07 v2 (/form/reclamacao-v2) via POST. Uso: tsx submeter-reclamacao.ts <caso> */
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { lerEnv } from './lib/env.ts';
@@ -38,6 +38,6 @@ if (!dados) { console.error('Caso inválido. Use: em_andamento | resolvido'); pr
 
 const form = new FormData();
 for (const [k, v] of Object.entries(dados)) form.append(k, v);
-const resp = await fetch(`${base}/form/reclamacoes-form`, { method: 'POST', body: form });
+const resp = await fetch(`${base}/form/reclamacao-v2`, { method: 'POST', body: form });
 console.log('HTTP', resp.status, resp.statusText);
 console.log((await resp.text()).slice(0, 200));

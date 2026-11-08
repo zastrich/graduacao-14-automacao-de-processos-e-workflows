@@ -11,9 +11,8 @@ import { lerEnv } from './lib/env.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const env = lerEnv(path.resolve(__dirname, '..', '.env'));
-const creds = JSON.parse(fs.readFileSync(path.join(__dirname, '.credenciais.json'), 'utf8'));
 const auth = `key=${env.TRELLO_API_KEY}&token=${env.TRELLO_TOKEN}`;
-const listN1 = creds._trelloBoard.listas.n1_chatbot;
+const listN1 = env.TRELLO_LIST_N1;
 
 const CARDS: Array<{ nome: string; nome_cliente: string; email: string; descricao: string }> = [
   { nome: 'App trava ao abrir o relatório mensal', nome_cliente: 'Mariana Lopes', email: 'mariana.lopes@gmail.com', descricao: 'Toda vez que abro o relatório mensal o aplicativo congela e preciso fechar e abrir de novo.' },

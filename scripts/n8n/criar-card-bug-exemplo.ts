@@ -6,9 +6,8 @@ import fs from 'node:fs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const env = lerEnv(path.resolve(__dirname, '..', '.env'));
-const creds = JSON.parse(fs.readFileSync(path.join(__dirname, '.credenciais.json'), 'utf8'));
 const auth = `key=${env.TRELLO_API_KEY}&token=${env.TRELLO_TOKEN}`;
-const listN3 = creds._trelloBoard.listas.n3_desenvolvimento;
+const listN3 = env.TRELLO_LIST_N3;
 
 const nome = 'BUG: Exportação de relatório em PDF falha';
 const desc = 'Vários clientes relatam que ao exportar o relatório mensal em PDF o download falha com erro 500. Em correção pela equipe de desenvolvimento.';

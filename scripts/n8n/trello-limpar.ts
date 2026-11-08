@@ -6,9 +6,8 @@ import fs from 'node:fs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const env = lerEnv(path.resolve(__dirname, '..', '.env'));
-const creds = JSON.parse(fs.readFileSync(path.join(__dirname, '.credenciais.json'), 'utf8'));
 const auth = `key=${env.TRELLO_API_KEY}&token=${env.TRELLO_TOKEN}`;
-const board = creds._trelloBoard.boardId;
+const board = env.TRELLO_BOARD_ID;
 
 const cards = await (await fetch(`https://api.trello.com/1/boards/${board}/cards?fields=name&${auth}`)).json();
 for (const c of cards) {
