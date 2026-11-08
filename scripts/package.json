@@ -1,13 +1,31 @@
 {
   "name": "scripts",
   "version": "1.0.0",
-  "description": "Scripts utilitários para leitura de materiais",
+  "description": "Scripts utilitários (leitura de materiais) e ferramentas dos workflows n8n (pasta n8n/)",
   "main": "read_pdf.ts",
   "scripts": {
-    "read-pdf": "tsx read_pdf.ts"
+    "read-pdf": "tsx read_pdf.ts",
+    "test:n8n": "tsx --test n8n/tests/*.test.ts",
+    "n8n:install": "npm --prefix ../n8n/instancia install",
+    "n8n:version": "tsx n8n/n8n-local.ts version",
+    "n8n:start": "tsx n8n/n8n-local.ts start",
+    "n8n:ping": "tsx n8n/ping.ts",
+    "n8n:gerar": "tsx n8n/gerar.ts",
+    "n8n:validar": "tsx n8n/validar.ts",
+    "n8n:verificar": "tsx n8n/publicar.ts --verificar",
+    "n8n:publicar": "tsx n8n/publicar.ts",
+    "n8n:credenciais": "tsx n8n/criar-credenciais.ts",
+    "n8n:sql": "tsx n8n/aplicar-sql.ts",
+    "n8n:status": "tsx n8n/status.ts",
+    "n8n:export": "tsx n8n/exportar-api.ts",
+    "n8n:trello-info": "tsx n8n/trello-info.ts",
+    "n8n:testar-gemini": "tsx n8n/testar-gemini.ts",
+    "n8n:testar-apps-script": "tsx n8n/testar-apps-script.ts"
   },
   "dependencies": {
-    "pdf-parse": "^1.1.1"
+    "@types/pg": "^8.23.1",
+    "pdf-parse": "^1.1.1",
+    "pg": "^8.23.1"
   },
   "devDependencies": {
     "@types/node": "^20.0.0",
