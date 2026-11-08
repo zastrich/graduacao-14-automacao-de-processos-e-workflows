@@ -1,0 +1,329 @@
+{
+  "name": "[F07-SLA] Alerta de SLA do N2",
+  "nodes": [
+    {
+      "id": "ec377019-2ee0-415a-9c33-43680f31eedd",
+      "name": "A cada 4 horas",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        300
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 */4 * * *"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "936f084f-3c2a-4d86-99ba-99f882277153",
+      "name": "Cards no N2",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        260,
+        300
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "=https://api.trello.com/1/lists/@@CFG:TRELLO_LIST_N2/cards",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "trelloApi",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "fields",
+              "value": "name,dateLastActivity,closed,shortUrl"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 30000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": true,
+              "maxRedirects": 5
+            }
+          }
+        }
+      },
+      "credentials": {
+        "trelloApi": {
+          "id": "@@CRED:trello",
+          "name": "Trello Reclamações"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "f00b5bce-30dc-4cc2-b584-4503ddd9e40c",
+      "name": "Fora do SLA (48 h)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        520,
+        300
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// ---- regras/reclamacoes.ts (gerado de TypeScript; não editar aqui) ----\nconst EMAIL_RE = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$/;\nfunction normalizarTexto(s) {\n    return String(s ?? '')\n        .toLowerCase()\n        .normalize('NFD')\n        .replace(/[\\u0300-\\u036f]/g, '')\n        .replace(/\\s+/g, ' ')\n        .trim();\n}\nfunction lerFormulario(f, agoraIso, execucao) {\n    const nome = String(f['Nome'] ?? f.nome ?? '').trim().slice(0, 120);\n    const email = String(f['E-mail'] ?? f.email ?? '').trim().toLowerCase();\n    const assunto = String(f['Assunto'] ?? f.assunto ?? '').trim().slice(0, 200);\n    const descricao = String(f['Descrição'] ?? f['Descricao'] ?? f.descricao ?? '').trim().slice(0, 4000);\n    let motivo = '';\n    if (!EMAIL_RE.test(email))\n        motivo = 'Informe um e-mail válido.';\n    else if (assunto.length < 3)\n        motivo = 'Informe o assunto da reclamação.';\n    else if (descricao.length < 20)\n        motivo = 'Descreva o problema com pelo menos 20 caracteres.';\n    return {\n        nome,\n        email,\n        assunto,\n        descricao,\n        valido: motivo === '',\n        motivo_invalido: motivo,\n        texto_hash: `${email}|${normalizarTexto(assunto)}|${normalizarTexto(descricao)}`,\n        protocolo: `REC-${agoraIso.slice(0, 10).replace(/-/g, '')}-${execucao}`,\n    };\n}\nfunction nomeLista(id, l) {\n    return ({ [l.n1]: 'N1 - Atendimento Chatbot', [l.n2]: 'N2 - Atendimento Humano', [l.n3]: 'N3 - Desenvolvimento', [l.concluido]: 'Concluído' }[id] ?? id);\n}\nfunction cardsAbertos(cards, cardAtual, l) {\n    return (Array.isArray(cards) ? cards : [])\n        .filter((c) => c && c.id && c.id !== cardAtual && !c.closed && c.idList !== l.concluido)\n        .slice(0, 40)\n        .map((c) => ({ id: String(c.id), nome: String(c.name ?? ''), descricao: String(c.desc ?? '').slice(0, 300), status: nomeLista(c.idList, l), idList: c.idList }));\n}\nfunction sentimentoDe(item) {\n    const cat = normalizarTexto(item?.sentimentAnalysis?.category ?? '');\n    if (cat.startsWith('muito'))\n        return 'muito_negativo';\n    if (cat.startsWith('neg'))\n        return 'negativo';\n    if (cat.startsWith('pos'))\n        return 'positivo';\n    if (cat.startsWith('neu'))\n        return 'neutro';\n    return 'indefinido';\n}\nfunction lerDecisao(saida, abertos, l, sentimento, origem) {\n    const s = saida && typeof saida === 'object' ? (saida.output ?? saida) : {};\n    let decisao = normalizarTexto(s.decisao);\n    if (!['resolvido', 'humano', 'em_andamento'].includes(decisao))\n        decisao = 'humano';\n    const rel = abertos.find((c) => c.id === String(s.card_relacionado ?? ''));\n    if (decisao === 'em_andamento' && !rel)\n        decisao = 'humano';\n    const lista = decisao === 'resolvido' ? l.concluido : decisao === 'humano' ? l.n2 : rel.idList === l.n3 ? l.n3 : l.n2;\n    const resposta = String(s.resposta_cliente ?? '').replace(/\\\\n/g, ' ').trim() ||\n        'Recebemos sua reclamação e ela foi encaminhada para a nossa equipe de atendimento, que retornará em até 48 horas.';\n    const comentario = origem === 'padrao'\n        ? 'Triagem automática indisponível: encaminhado ao N2 para análise humana.'\n        : String(s.comentario_interno ?? '').replace(/\\s+/g, ' ').trim().slice(0, 800);\n    return {\n        decisao,\n        card_relacionado: rel ? rel.id : null,\n        lista_destino: lista,\n        nome_lista: nomeLista(lista, l),\n        resposta_cliente: resposta,\n        comentario_interno: comentario,\n        alertar: lista === l.n3 || sentimento === 'muito_negativo',\n        origem,\n    };\n}\nfunction emailCliente(nome, protocolo, resposta) {\n    const primeiro = String(nome ?? '').split(' ')[0];\n    return [\n        `<p>Olá${primeiro ? ' ' + escapar(primeiro) : ''},</p>`,\n        `<p>${escapar(resposta)}</p>`,\n        `<p><b>Protocolo:</b> ${protocolo}</p>`,\n        '<p>— Central de Reclamações</p>',\n    ].join('\\n');\n}\nfunction comentarioCard(d, protocolo, sentimento) {\n    return [\n        `🤖 Triagem v2 — ${protocolo}`,\n        `Decisão: ${d.decisao} → ${d.nome_lista}${d.card_relacionado ? ` (relacionado ao card ${d.card_relacionado})` : ''}`,\n        `Sentimento: ${sentimento}`,\n        `Observação: ${d.comentario_interno || '-'}`,\n        `Resposta enviada ao cliente: ${d.resposta_cliente}`,\n    ].join('\\n');\n}\nfunction cardsForaDoSla(cards, agora, horas = 48) {\n    return (Array.isArray(cards) ? cards : [])\n        .filter((c) => c && c.dateLastActivity && !c.closed)\n        .map((c) => ({ id: c.id, nome: c.name, url: c.shortUrl ?? c.url ?? '', horas: Math.floor((agora.getTime() - new Date(c.dateLastActivity).getTime()) / 3600000) }))\n        .filter((c) => c.horas >= horas)\n        .sort((a, b) => b.horas - a.horas);\n}\nfunction escapar(s) {\n    return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\n}\n\n// ---- entrada ----\n\nconst lista = cardsForaDoSla($input.all().map(i => i.json), new Date(), 48);\nreturn [{ json: { total: lista.length, cards: lista } }];"
+      }
+    },
+    {
+      "id": "fdd9dd7a-152e-433d-8518-786b29ca49ee",
+      "name": "Há cards atrasados?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        780,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "1a3c0b66-90dc-4e6c-9cdc-06fb33a0d9f2",
+              "leftValue": "={{ $json.total > 0 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      }
+    },
+    {
+      "id": "a195bde6-8641-41d1-b0be-f268f24a23c5",
+      "name": "Alertar SLA no Discord",
+      "type": "n8n-nodes-base.discord",
+      "typeVersion": 2,
+      "position": [
+        1040,
+        300
+      ],
+      "parameters": {
+        "authentication": "webhook",
+        "operation": "sendLegacy",
+        "content": "=⏰ {{ $json.total }} reclamação(ões) no N2 há mais de 48 h:\n{{ $json.cards.slice(0, 10).map(c => '• ' + c.nome + ' (' + c.horas + ' h) ' + c.url).join('\\n') }}",
+        "options": {
+          "username": "Automações n8n"
+        }
+      },
+      "credentials": {
+        "discordWebhookApi": {
+          "id": "@@CRED:discord",
+          "name": "Discord Webhook"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "id": "90b5640a-f1c3-40ba-a1fa-a44ece5ed127",
+      "name": "Log: sla",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1300,
+        300
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "66b19d5f-10d1-4455-bfa1-735b69a62db0",
+              "name": "workflow",
+              "value": "={{ $workflow.name }}",
+              "type": "string"
+            },
+            {
+              "id": "6d9c9d28-db68-4624-baef-331213e80a92",
+              "name": "execution_id",
+              "value": "={{ $execution.id }}",
+              "type": "string"
+            },
+            {
+              "id": "52b34701-97fb-4d49-8aa1-8bd3648cdab3",
+              "name": "etapa",
+              "value": "fim",
+              "type": "string"
+            },
+            {
+              "id": "c641f77d-a7e4-4340-b50e-159f72f9d0a0",
+              "name": "status",
+              "value": "alerta",
+              "type": "string"
+            },
+            {
+              "id": "cd13870d-3f35-41c7-9119-0082bccbc5b4",
+              "name": "chave_idempotencia",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "aab890dc-b2fb-402e-afda-9e996083b50c",
+              "name": "resumo",
+              "value": "={{ { atrasados: $('Fora do SLA (48 h)').first().json.total } }}",
+              "type": "object"
+            },
+            {
+              "id": "7b9140c9-bd0c-471d-800b-cf57ec2da0d3",
+              "name": "erro",
+              "value": "",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": false,
+        "options": {}
+      },
+      "executeOnce": true
+    },
+    {
+      "id": "d765c8ee-17da-4447-86f6-9fdb06831878",
+      "name": "Registrar log: sla",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        1560,
+        300
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "@@WF:SUB-LOG"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": false
+        }
+      },
+      "onError": "continueRegularOutput",
+      "executeOnce": true
+    },
+    {
+      "id": "a33347e7-5147-469e-a6f7-0affa58e86b2",
+      "name": "Tudo dentro do SLA",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1040,
+        460
+      ],
+      "parameters": {}
+    }
+  ],
+  "connections": {
+    "Log: sla": {
+      "main": [
+        [
+          {
+            "node": "Registrar log: sla",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "A cada 4 horas": {
+      "main": [
+        [
+          {
+            "node": "Cards no N2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cards no N2": {
+      "main": [
+        [
+          {
+            "node": "Fora do SLA (48 h)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fora do SLA (48 h)": {
+      "main": [
+        [
+          {
+            "node": "Há cards atrasados?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Há cards atrasados?": {
+      "main": [
+        [
+          {
+            "node": "Alertar SLA no Discord",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Tudo dentro do SLA",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Alertar SLA no Discord": {
+      "main": [
+        [
+          {
+            "node": "Log: sla",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Sao_Paulo",
+    "saveManualExecutions": true,
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "all",
+    "saveExecutionProgress": true,
+    "errorWorkflow": "@@WF:F14-A"
+  },
+  "meta": {
+    "codigo": "F07-SLA",
+    "gerado_por": "scripts/n8n/gerar.ts"
+  }
+}
