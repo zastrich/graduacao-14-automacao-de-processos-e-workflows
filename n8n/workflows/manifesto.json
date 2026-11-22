@@ -1,0 +1,67 @@
+[
+  {
+    "codigo": "AV-1",
+    "id": "3wnpzP1gzV84V64c",
+    "arquivo": "av1-voluntario-cadastrar.json"
+  },
+  {
+    "codigo": "AV-1R",
+    "id": "VXxyTC15Xqfcia9I",
+    "arquivo": "av1r-coordenacao-revisar.json"
+  },
+  {
+    "codigo": "AV-2",
+    "id": "gjO4gGg5NOP7zTxI",
+    "arquivo": "av2-aluno-inscricao.json"
+  },
+  {
+    "codigo": "AV-3",
+    "id": "SzAJuIWFSUTkeHZV",
+    "arquivo": "av3-encerrar-certificado.json"
+  },
+  {
+    "codigo": "AV-4",
+    "id": "mCBooNpuXbyePruk",
+    "arquivo": "av4-rotina-diaria.json"
+  },
+  {
+    "codigo": "F01",
+    "id": "FHidSYde5zkFgS88",
+    "arquivo": "f01-triagem-emails.json"
+  },
+  {
+    "codigo": "F06",
+    "id": "xU5k2vERr8fm7PeG",
+    "arquivo": "f06-reembolso.json"
+  },
+  {
+    "codigo": "F07",
+    "id": "NzWE6TbTL8K3uW90",
+    "arquivo": "f07-reclamacoes-v2.json"
+  },
+  {
+    "codigo": "F07-SLA",
+    "id": "E48i9jy2zXXW7rau",
+    "arquivo": "f07-sla.json"
+  },
+  {
+    "codigo": "F14-A",
+    "id": "EMyLS1gdOK92xZZi",
+    "arquivo": "f14a-central-erros.json"
+  },
+  {
+    "codigo": "F14-B",
+    "id": "zd06IfQUyOg8nn0J",
+    "arquivo": "f14b-relatorio-erros.json"
+  },
+  {
+    "codigo": "SETUP-GMAIL",
+    "id": "Y81ul4GqfXGJB7Kj",
+    "arquivo": "setup-gmail-rotulos.json"
+  },
+  {
+    "codigo": "SUB-LOG",
+    "id": "8YAwCzLwA5fFuBeF",
+    "arquivo": "sub-log.json"
+  }
+]
