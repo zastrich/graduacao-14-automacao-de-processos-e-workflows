@@ -18,7 +18,7 @@ A instância do projeto (n8n 2.43.8) já está instalada em `n8n/instancia/` e a
 
 1. Encerre qualquer outro n8n que use a porta 5678 (inclusive o do trabalho anterior).
 2. Em um terminal separado: `npm run n8n:start` e abra http://localhost:5678 com a conta do trabalho anterior.
-3. Em `scripts/.env`, preencha `N8N_API_KEY` (a mesma do `scripts/.env` do trabalho anterior, ou crie em **Settings → n8n API**). Teste: `npm run n8n:ping`.
+3. `N8N_API_KEY` já foi copiada do `scripts/.env` do trabalho anterior, junto com `GEMINI_API_KEY`, `GOOGLE_OAUTH_*` e `TRELLO_API_KEY`/`TRELLO_TOKEN`. As variáveis que faltam estão marcadas com `# >>> PREENCHER` em `scripts/.env`. Teste: `npm run n8n:ping`.
 4. Desative os workflows antigos que vieram na base: `npx tsx n8n/arquivar-anteriores.ts --aplicar`.
 
 ## 2. Chaves e serviços
