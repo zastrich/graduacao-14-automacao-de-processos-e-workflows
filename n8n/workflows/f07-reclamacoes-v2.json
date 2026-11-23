@@ -755,7 +755,7 @@
       "parameters": {
         "resource": "card",
         "operation": "update",
-        "id": "={{ $('Rotear decisão').item.json.card_id }}",
+        "id": "={{ $('Ler decisão').item.json.card_id }}",
         "updateFields": {
           "idList": "@@CFG:TRELLO_LIST_CONCLUIDO"
         }
@@ -783,7 +783,7 @@
       "parameters": {
         "resource": "card",
         "operation": "update",
-        "id": "={{ $('Rotear decisão').item.json.card_id }}",
+        "id": "={{ $('Ler decisão').item.json.card_id }}",
         "updateFields": {
           "idList": "@@CFG:TRELLO_LIST_N2"
         }
@@ -811,9 +811,9 @@
       "parameters": {
         "resource": "card",
         "operation": "update",
-        "id": "={{ $('Rotear decisão').item.json.card_id }}",
+        "id": "={{ $('Ler decisão').item.json.card_id }}",
         "updateFields": {
-          "idList": "={{ $('Rotear decisão').item.json.lista_destino }}"
+          "idList": "={{ $('Ler decisão').item.json.lista_destino }}"
         }
       },
       "credentials": {
@@ -839,7 +839,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "return [{ json: $('Rotear decisão').first().json }];"
+        "jsCode": "return [{ json: $('Ler decisão').first().json }];"
       }
     },
     {

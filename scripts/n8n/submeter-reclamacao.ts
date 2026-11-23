@@ -30,14 +30,30 @@ const casos: Record<string, Record<string, string>> = {
     'field-2': 'Fui cobrada após cancelar e quero reembolso',
     'field-3': 'Cancelei minha assinatura no mês passado e mesmo assim fui cobrada de novo. Estou muito insatisfeita e exijo o reembolso imediato.',
   },
-};
 
+  // Nenhum chamado parecido: cria card novo, vai para N2 e alerta a equipe
+  novo_humano: {
+    'field-0': 'Marcelo Duarte',
+    'field-1': 'robert.schweppe.189818+marcelo@a.fecaf.com.br',
+    'field-2': 'Vazamento dos meus dados pessoais',
+    'field-3': 'Recebi ligações de golpistas que sabiam meu CPF e endereço, que só informei a vocês. Isso é gravíssimo e vou acionar meu advogado e a ANPD se ninguém me ligar hoje.',
+  },
+  // E-mail inválido: o fluxo deve recusar sem criar card
+  invalido: {
+    'field-0': 'Teste Inválido',
+    'field-1': 'isto-nao-e-email',
+    'field-2': 'Teste',
+    'field-3': 'curto',
+  },
+};
 const caso = process.argv[2] ?? 'em_andamento';
 const dados = casos[caso];
-if (!dados) { console.error('Caso inválido. Use: em_andamento | resolvido'); process.exit(1); }
+if (!dados) { console.error('Caso inválido. Use: em_andamento | resolvido | humano | novo_humano | invalido'); process.exit(1); }
 
 const form = new FormData();
 for (const [k, v] of Object.entries(dados)) form.append(k, v);
-const resp = await fetch(`${base}/form/reclamacao-v2`, { method: 'POST', body: form });
+// ignoreBots=true no formulário: sem User-Agent de navegador o n8n responde 401.
+const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36';
+const resp = await fetch(`${base}/form/reclamacao-v2`, { method: 'POST', body: form, headers: { 'user-agent': UA } });
 console.log('HTTP', resp.status, resp.statusText);
 console.log((await resp.text()).slice(0, 200));
