@@ -87,7 +87,7 @@ Abra o workflow **[SETUP] Rótulos do Gmail** e clique em *Execute workflow*. O 
 1. Crie a planilha **Reembolsos** com uma aba chamada `reembolsos` e cole na linha 1 os cabeçalhos de `n8n/dados/reembolsos-cabecalho.csv`.
 2. Crie a pasta **Reembolsos** no Google Drive.
 3. Preencha `SHEET_REEMBOLSOS_ID` (ID na URL da planilha) e `DRIVE_PASTA_REEMBOLSOS_ID` (ID na URL da pasta).
-4. As aprovações chegam no Telegram do gestor. Os botões abrem `localhost:5678`, então clique pelo Telegram Desktop no mesmo computador do n8n.
+4. As aprovações chegam por e-mail ao `EMAIL_GESTOR`. Os botões abrem `localhost:5678`, então clique no mesmo computador do n8n.
 
 ## 7. Agenda Voluntária (AV-1 a AV-4)
 

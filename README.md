@@ -15,7 +15,7 @@ Solicitações chegam por e-mail, formulários e outros sistemas e precisam ser 
 | Código | Processo | Gatilho | Integrações | IA (Gemini) |
 |---|---|---|---|---|
 | F01 | Triagem de e-mails de suporte | Gmail (polling) | Gmail, Notion (API HTTP), Telegram, Supabase | Classifica, prioriza, analisa sentimento e resume |
-| F06 | Reembolso com leitura de nota fiscal | Formulário com upload | Gemini (imagem/PDF), BrasilAPI, Telegram (aprovação), Google Drive, Google Sheets, Gmail | Lê o comprovante e devolve JSON; a decisão é por regra ou do gestor |
+| F06 | Reembolso com leitura de nota fiscal | Formulário com upload | Gemini (imagem/PDF), BrasilAPI, Gmail (aprovação do gestor e avisos), Google Drive, Google Sheets | Lê o comprovante e devolve JSON; a decisão é por regra ou do gestor |
 | F07 | Triagem de reclamações v2 (evolução do trabalho anterior) | Formulário | Trello, Supabase, Discord, Gmail | Sentimento + decisão de encaminhamento com contexto dos chamados abertos |
 | F14 | Central de erros e relatório diário | Error Trigger / Schedule | Supabase, Telegram, Discord, API do n8n | Análise das causas e ações sugeridas |
 | AV | Agenda Voluntária de uma instituição social | Formulários + Schedule | Google Sheets, Google Apps Script (reserva, inscrição, PDF), Gmail | Revisa e divulga atividades, recomenda turmas, resume relatos |
