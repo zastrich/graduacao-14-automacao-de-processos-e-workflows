@@ -6,6 +6,7 @@
  *   tsx e2e.ts resumo <execId>                   status, nós executados, itens e erros de uma execução
  *   tsx e2e.ts saida <execId> <no> [indice]      JSON de saída de um nó (primeira execução do nó)
  *   tsx e2e.ts sql "<consulta>"                  consulta somente leitura no Supabase (SELECT)
+ *   tsx e2e.ts gmail "<consulta>" [n]           assunto, remetente e links dos e-mails (workflow temporário; ex.: links de aprovação)
  *   tsx e2e.ts get <url>                         GET simples (webhooks de teste)
  *   tsx e2e.ts post <url> '<json>'               POST JSON
  *
@@ -17,6 +18,7 @@ import { fileURLToPath } from 'node:url';
 import pg from 'pg';
 import { criarCliente } from './lib/api.ts';
 import { lerEnv } from './lib/env.ts';
+import { lerCredenciais } from './lib/estado.ts';
 import { ENV_PATH } from './lib/api.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -84,6 +86,26 @@ async function main() {
     const r = await c.query(consulta);
     await c.end();
     console.log(JSON.stringify(r.rows, null, 1).slice(0, 4000));
+  } else if (cmd === 'gmail') {
+    const env = lerEnv(ENV_PATH);
+    const cred = lerCredenciais().gmail;
+    const caminho = `tmp-gmail-${Date.now()}`;
+    const nodes = [
+      { id: 'wh', name: 'wh', type: 'n8n-nodes-base.webhook', typeVersion: 2, position: [0, 0], webhookId: caminho, parameters: { path: caminho, httpMethod: 'GET', responseMode: 'lastNode' } },
+      { id: 'g', name: 'Buscar', type: 'n8n-nodes-base.gmail', typeVersion: 2.2, position: [200, 0], parameters: { resource: 'message', operation: 'getAll', returnAll: false, limit: Number(args[1] ?? 3), simple: false, filters: { q: args[0] }, options: {} }, credentials: { gmailOAuth2: { id: cred.id, name: 'gmail' } } },
+      { id: 'c', name: 'Resumo', type: 'n8n-nodes-base.code', typeVersion: 2, position: [400, 0], parameters: { jsCode: "return $input.all().map(i => { const h = String(i.json.html || i.json.textHtml || i.json.text || ''); const links = [...h.matchAll(/href=\"([^\"]+)\"/g)].map(m => m[1].replace(/&amp;/g, '&')).filter(u => /localhost|webhook/.test(u)); return { json: { assunto: i.json.subject, de: i.json.from && i.json.from.text, recebido: i.json.date, links, trecho: h.replace(/<[^>]+>/g, ' ').replace(/\\s+/g, ' ').slice(0, 260) } }; });" } },
+    ];
+    const criado = await cliente.request<{ id: string }>('/workflows', { method: 'POST', body: JSON.stringify({ name: '[TMP] consulta gmail', nodes, connections: { wh: { main: [[{ node: 'Buscar', type: 'main', index: 0 }]] }, Buscar: { main: [[{ node: 'Resumo', type: 'main', index: 0 }]] } }, settings: { executionOrder: 'v1' } }) });
+    try {
+      await cliente.request(`/workflows/${criado.id}/activate`, { method: 'POST' });
+      await new Promise((r) => setTimeout(r, 2500));
+      const r = await fetch(`${env.N8N_URL}/webhook/${caminho}`);
+      console.log(JSON.stringify(await r.json(), null, 1).slice(0, 4000));
+    } finally {
+      await cliente.request(`/workflows/${criado.id}/deactivate`, { method: 'POST' }).catch(() => {});
+      await cliente.request(`/workflows/${criado.id}/archive`, { method: 'POST' }).catch(() => {});
+      await cliente.request(`/workflows/${criado.id}`, { method: 'DELETE' }).catch(() => {});
+    }
   } else if (cmd === 'get' || cmd === 'post') {
     const r = await fetch(args[0], cmd === 'post' ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: args[1] } : undefined);
     const t = await r.text();

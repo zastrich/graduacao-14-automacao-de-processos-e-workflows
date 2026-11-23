@@ -210,7 +210,7 @@ function atividadesDisponiveis(atividades, inscricoesAluno, aluno, hoje) {
     const idsMinhas = new Set(minhas.map((i) => i.atividade_id));
     const ocupado = (atividades ?? []).filter((a) => idsMinhas.has(a.atividade_id));
     return (atividades ?? [])
-        .filter((a) => a && a.status === 'aberta' && a.data > hoje)
+        .filter((a) => a && ['aberta', 'lotada'].includes(a.status) && a.data > hoje)
         .filter((a) => !idsMinhas.has(a.atividade_id))
         .filter((a) => publicoCompativel(a.publico, idade(aluno.data_nascimento, a.data)))
         .filter((a) => !ocupado.some((o) => o.data === a.data && minutos(o.hora_inicio) < minutos(a.hora_fim) && minutos(a.hora_inicio) < minutos(o.hora_fim)))
@@ -228,7 +228,7 @@ function atividadesDisponiveis(atividades, inscricoesAluno, aluno, hoje) {
             hora_inicio: a.hora_inicio,
             hora_fim: a.hora_fim,
             sala: a.sala,
-            rotulo: `${a.titulo_publico} · ${dataCurta(a.data)} ${a.hora_inicio}–${a.hora_fim} · ${a.sala} · ${restantes} vaga(s) [${a.atividade_id}]`,
+            rotulo: `${a.titulo_publico} · ${dataCurta(a.data)} ${a.hora_inicio}–${a.hora_fim} · ${a.sala} · ${restantes > 0 ? `${restantes} vaga(s)` : 'lotada: lista de espera'} [${a.atividade_id}]`,
         };
     });
 }
