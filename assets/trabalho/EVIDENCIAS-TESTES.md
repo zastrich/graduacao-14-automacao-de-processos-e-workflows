@@ -22,7 +22,7 @@ Ferramentas de teste: `scripts/n8n/e2e.ts` (ativar, execuções, saída de nós,
 | **AV-4** Rotina diária | Dia sem avisos, turma sem inscritos a 3 dias, turma passada sem encerramento | ✅ Resumo para a coordenação (com texto da IA) nos três casos; aviso `sem_inscritos` e `encerrar_pendente` enviados ao voluntário | 156, 158, 160 |
 | **Apps Script** `reservar` | 3 chamadas simultâneas para o mesmo horário | ✅ Exatamente 1 reserva; 2 recusas `slot_ocupado` (LockService) | direto na API |
 
-Contagem de registros no Supabase ao final: `execucoes_log` 43, `incidentes` 4 (2 do teste do F14-A e 2 de falhas reais dos modelos), `relatorios_erros` 1, `reclamacoes` 4.
+Contagem de registros no Supabase ao final: `execucoes_log` 43, `incidentes` 4 (2 do teste controlado do F14-A e 2 defeitos reais dos fluxos F01 e F07, capturados e agrupados pela própria central de erros), `relatorios_erros` 1, `reclamacoes` 4.
 
 ## Defeitos encontrados nos testes e corrigidos
 
