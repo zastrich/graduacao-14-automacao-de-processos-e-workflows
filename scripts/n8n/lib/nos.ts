@@ -56,7 +56,8 @@ export function add(wf: Workflow, nome: string, tipo: ChaveTipo, params: Record<
 
 // ---------------------------------------------------------------- modelos de IA
 export const MODELO_LITE = 'models/gemini-3.5-flash-lite';
-export const MODELO_FLASH = 'models/gemini-3.8-flash';
+// gemini-3.8-flash respondia 503 (indisponível) de forma persistente nos testes reais; o 3.5-flash é estável.
+export const MODELO_FLASH = 'models/gemini-3.5-flash';
 export const MODELO_GROQ = 'openai/gpt-oss-20b';
 
 /** Opções padrão de retry para chamadas externas (P3). */
@@ -237,7 +238,7 @@ export function chain(prompt: string, sistema: string, op: { parser?: boolean; r
   };
 }
 
-export function modeloGemini(modelo: string = MODELO_LITE, temperatura = 0.2, maxTokens = 2048): Record<string, unknown> {
+export function modeloGemini(modelo: string = MODELO_LITE, temperatura = 0.2, maxTokens = 4096): Record<string, unknown> {
   return { modelName: modelo, options: { temperature: temperatura, maxOutputTokens: maxTokens } };
 }
 

@@ -207,10 +207,10 @@
         680
       ],
       "parameters": {
-        "modelName": "models/gemini-3.8-flash",
+        "modelName": "models/gemini-3.5-flash",
         "options": {
           "temperature": 0.2,
-          "maxOutputTokens": 2048
+          "maxOutputTokens": 4096
         }
       },
       "credentials": {

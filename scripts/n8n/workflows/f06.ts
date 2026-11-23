@@ -90,7 +90,7 @@ return [{ json: p, binary: chave ? { comprovante: item.binary[chave] } : {} }];`
       inputType: 'binary',
       binaryPropertyName: 'comprovante',
       simplify: true,
-      options: { maxOutputTokens: 800 },
+      options: { maxOutputTokens: 4096 },
     },
     { credenciais: ['gemini'], retry: { tentativas: 3, esperaMs: 10000 }, emErro: 'saidaErro' },
   );
@@ -106,7 +106,7 @@ return [{ json: p, binary: chave ? { comprovante: item.binary[chave] } : {} }];`
       inputType: 'binary',
       binaryPropertyName: 'comprovante',
       simplify: true,
-      options: { maxOutputTokens: 800 },
+      options: { maxOutputTokens: 4096 },
     },
     { credenciais: ['gemini'], retry: { tentativas: 3, esperaMs: 10000 }, emErro: 'saidaErro' },
   );
