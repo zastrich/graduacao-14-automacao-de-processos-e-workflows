@@ -12,21 +12,21 @@ const casos: Record<string, Record<string, string>> = {
   // Similar a um chamado já aberto em N3 (bug de PDF), mas com outras palavras -> em_andamento
   em_andamento: {
     'field-0': 'Helena Martins',
-    'field-1': 'zas+helena@code200.com.br',
+    'field-1': 'robert.schweppe.189818+helena@a.fecaf.com.br',
     'field-2': 'Documento em PDF não é gerado',
     'field-3': 'Quando clico para gerar a fatura em formato PDF, a página dá erro e o arquivo nunca é baixado. Já tentei em outro navegador e continua.',
   },
   // Dúvida simples que a IA resolve sozinha -> resolvido (Concluído)
   resolvido: {
     'field-0': 'João Pedro Alves',
-    'field-1': 'zas+joaopedro@code200.com.br',
+    'field-1': 'robert.schweppe.189818+joaopedro@a.fecaf.com.br',
     'field-2': 'Como mudo o idioma do aplicativo?',
     'field-3': 'Quero deixar o aplicativo em inglês mas não encontro onde trocar o idioma. Podem me orientar?',
   },
   // Caso sensível que exige pessoa -> humano (N2, prazo 48h)
   humano: {
     'field-0': 'Roberta Nunes',
-    'field-1': 'zas+roberta@code200.com.br',
+    'field-1': 'robert.schweppe.189818+roberta@a.fecaf.com.br',
     'field-2': 'Fui cobrada após cancelar e quero reembolso',
     'field-3': 'Cancelei minha assinatura no mês passado e mesmo assim fui cobrada de novo. Estou muito insatisfeita e exijo o reembolso imediato.',
   },
