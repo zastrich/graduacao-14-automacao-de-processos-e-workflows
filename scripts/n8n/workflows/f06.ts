@@ -3,7 +3,7 @@
  *
  * Form com upload → valida arquivo → Gemini lê a imagem ou o PDF → interpreta e valida
  * a leitura → BrasilAPI confere o emitente → política por regra (dentro/exceção/violação,
- * duplicidade pela planilha) → exceção: aprovação do gestor no Telegram →
+ * duplicidade pela planilha) → exceção: aprovação do gestor por e-mail (Gmail Send and Wait) →
  * comprovante no Drive → linha na planilha → e-mail ao colaborador → página final → log.
  * Padrão de aprovação herdado do fluxo de Férias do trabalho anterior.
  */
@@ -23,7 +23,7 @@ import {
   sheetsAnexar,
   sheetsLer,
   switchPorValor,
-  telegramAprovacao,
+  gmailAprovacao,
 } from '../lib/nos.ts';
 import { Workflow, cfg } from '../lib/wf.ts';
 
@@ -151,19 +151,25 @@ return [{ json: p, binary: chave ? { comprovante: item.binary[chave] } : {} }];`
 const cnpjInfo = $('Conferir emitente (BrasilAPI)').first().json;
 const linhas = $input.all().map(i => i.json).filter(r => r && r.protocolo);
 const pol = aplicarPolitica(base, base.leitura, linhas, cnpjInfo, new Date().toISOString());
-return [{ json: { ...base, politica: pol, mensagem_gestor: mensagemGestor(base, base.leitura, pol) } }];`,
+return [{ json: { ...base, politica: pol, mensagem_gestor: mensagemGestor(base, base.leitura, pol), mensagem_gestor_html: mensagemGestor(base, base.leitura, pol).replace(/\\n/g, '<br>') } }];`,
       ),
     ),
   );
   const resultado = add(wf, 'Resultado da política', 'switch', switchPorValor('={{ $json.politica.resultado }}', ['dentro', 'excecao', 'violacao'], 'f06:res'));
   const aprovarAuto = add(wf, 'Aprovado pela política', 'code', codigo(`return [{ json: { ...$json, status: 'aprovado', motivo: 'dentro da política', decisor: 'regra' } }];`));
   const reprovarAuto = add(wf, 'Reprovado pela política', 'code', codigo(`return [{ json: { ...$json, status: 'reprovado', motivo: $json.politica.motivos.join('; '), decisor: 'regra' } }];`));
-  const gestor = add(wf, 'Aprovação do gestor (Telegram)', 'telegram', telegramAprovacao(cfg('TELEGRAM_CHAT_GESTOR'), '={{ $json.mensagem_gestor }}', 72), {
-    credenciais: ['telegram'],
+  const gestor = add(
+    wf,
+    'Aprovação do gestor (Gmail)',
+    'gmail',
+    gmailAprovacao(cfg('EMAIL_GESTOR'), `=Aprovar reembolso {{ $json.protocolo }}: {{ $json.colaborador }}`, '={{ $json.mensagem_gestor_html }}', 72),
+    {
+    credenciais: ['gmail'],
     webhook: true,
     retry: RETRY,
     emErro: 'saidaErro',
-  });
+  },
+  );
   const decGestor = add(
     wf,
     'Decisão do gestor',
@@ -177,10 +183,10 @@ return [{ json: { ...base, status, motivo, decisor: status === 'expirado' ? 'pra
   );
   const gestorFalhou = add(
     wf,
-    'Telegram indisponível',
+    'Gmail indisponível',
     'code',
     codigo(`const base = $('Aplicar política').first().json;
-return [{ json: { ...base, status: 'pendente_gestor', motivo: 'aprovação não enviada (Telegram indisponível): ' + base.politica.motivos.join('; '), decisor: 'pendente' } }];`),
+return [{ json: { ...base, status: 'pendente_gestor', motivo: 'aprovação não enviada (Gmail indisponível): ' + base.politica.motivos.join('; '), decisor: 'pendente' } }];`),
   );
 
   const anexar = add(

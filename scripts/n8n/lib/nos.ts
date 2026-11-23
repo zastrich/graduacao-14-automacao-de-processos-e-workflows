@@ -364,7 +364,7 @@ export function sheetsAnexar(planilha: string, aba: string): Record<string, unkn
     documentId: rlId(planilha),
     sheetName: rlNome(aba),
     columns: { mappingMode: 'autoMapInputData', value: {}, matchingColumns: [], schema: [] },
-    options: {},
+    options: { useAppend: true }, // API de append (atômica): evita linhas sobrescritas em gravações simultâneas
   };
 }
 

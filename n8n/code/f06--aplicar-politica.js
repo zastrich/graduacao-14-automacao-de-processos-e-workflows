@@ -221,4 +221,4 @@ const base = $('Interpretar leitura').first().json;
 const cnpjInfo = $('Conferir emitente (BrasilAPI)').first().json;
 const linhas = $input.all().map(i => i.json).filter(r => r && r.protocolo);
 const pol = aplicarPolitica(base, base.leitura, linhas, cnpjInfo, new Date().toISOString());
-return [{ json: { ...base, politica: pol, mensagem_gestor: mensagemGestor(base, base.leitura, pol) } }];
+return [{ json: { ...base, politica: pol, mensagem_gestor: mensagemGestor(base, base.leitura, pol), mensagem_gestor_html: mensagemGestor(base, base.leitura, pol).replace(/\n/g, '<br>') } }];

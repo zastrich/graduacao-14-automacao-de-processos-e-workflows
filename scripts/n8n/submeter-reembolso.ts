@@ -4,7 +4,9 @@
  *
  *   refeicao_ok         refeição R$ 50 recente        → dentro da política (aprovação automática)
  *   duplicado           mesmo comprovante de novo     → violação (duplicidade)
- *   hospedagem_excecao  hospedagem R$ 600 (PDF)       → exceção (aprovação do gestor no Telegram)
+ *   hospedagem_excecao  hospedagem R$ 600 (PDF)       → exceção (e-mail de aprovação ao gestor)
+ *   gestor_aprova       hospedagem R$ 650                → exceção; o gestor aprova pelo e-mail
+ *   gestor_reprova      hospedagem R$ 720                → exceção; o gestor reprova pelo e-mail
  *   ilegivel            foto desfocada                → página "reenviar foto"
  *   formato             .docx                         → formato não aceito
  */
@@ -24,6 +26,8 @@ const casos: Record<string, Caso> = {
   refeicao_ok: { nome: 'Carla Mendes', email: 'robert.schweppe.189818+carla@a.fecaf.com.br', centro: 'Comercial', categoria: 'Refeição', descricao: 'Almoço com cliente durante visita técnica', arquivo: 'refeicao-50.png' },
   duplicado: { nome: 'Carla Mendes', email: 'robert.schweppe.189818+carla@a.fecaf.com.br', centro: 'Comercial', categoria: 'Refeição', descricao: 'Almoço com cliente (reenvio do mesmo comprovante)', arquivo: 'refeicao-50.png' },
   hospedagem_excecao: { nome: 'Diego Ramos', email: 'robert.schweppe.189818+diego@a.fecaf.com.br', centro: 'Tecnologia', categoria: 'Hospedagem', descricao: 'Duas diárias em viagem para implantação em cliente', arquivo: 'hospedagem-600.pdf' },
+  gestor_aprova: { nome: 'Gabriel Torres', email: 'robert.schweppe.189818+gabriel@a.fecaf.com.br', centro: 'Tecnologia', categoria: 'Hospedagem', descricao: 'Duas diárias em viagem a cliente', arquivo: 'hospedagem-650.png' },
+  gestor_reprova: { nome: 'Helena Costa', email: 'robert.schweppe.189818+helenac@a.fecaf.com.br', centro: 'Comercial', categoria: 'Hospedagem', descricao: 'Três diárias em pousada de praia', arquivo: 'hospedagem-720.png' },
   ilegivel: { nome: 'Elisa Prado', email: 'robert.schweppe.189818+elisa@a.fecaf.com.br', centro: 'Operações', categoria: 'Refeição', descricao: 'Almoço em campo', arquivo: 'desfocada.png' },
   formato: { nome: 'Fábio Lima', email: 'robert.schweppe.189818+fabio@a.fecaf.com.br', centro: 'Administrativo', categoria: 'Material', descricao: 'Compra de material de escritório', arquivo: 'documento.docx' },
 };

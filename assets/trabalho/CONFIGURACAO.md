@@ -32,7 +32,7 @@ Preencha `scripts/.env` (modelo comentado em `scripts/.env.example`):
 | `SUPABASE_DB_URL` | supabase.com → novo projeto → **Connect** → *Session pooler* (porta 5432). Formato `postgresql://postgres.<ref>:<senha>@aws-0-<regiao>.pooler.supabase.com:5432/postgres` |
 | `TELEGRAM_BOT_TOKEN` | Telegram → @BotFather → `/newbot` |
 | `TELEGRAM_CHAT_ID` | Mande uma mensagem ao bot (ou adicione-o a um grupo) e abra `https://api.telegram.org/bot<TOKEN>/getUpdates`; use `message.chat.id` |
-| `TELEGRAM_CHAT_GESTOR` | Chat de quem aprova reembolsos (pode ser o mesmo do plantão) |
+| `EMAIL_GESTOR` | E-mail de quem aprova reembolsos em exceção (recebe os botões Aprovar/Reprovar; use um alias, ex.: `conta+gestor@dominio`) |
 | `DISCORD_WEBHOOK_URL` | Discord → canal → Editar canal → Integrações → Webhooks → Novo webhook → Copiar URL |
 | `NOTION_TOKEN` | notion.so/my-integrations → Nova integração interna (workspace de **um único membro**) |
 | `NOTION_DATABASE_SUPORTE` | ID do banco "Suporte" (seção 4) |

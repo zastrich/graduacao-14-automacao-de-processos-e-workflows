@@ -630,7 +630,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "// ---- regras/reembolso.ts (gerado de TypeScript; não editar aqui) ----\nconst CATEGORIAS = ['refeicao', 'transporte', 'hospedagem', 'material', 'outros'];\nconst LIMITES = { refeicao: 80, transporte: 150, hospedagem: 400, material: 200, outros: 100 };\nconst PRAZO_NORMAL_DIAS = 30;\nconst PRAZO_MAXIMO_DIAS = 60;\nconst TIPOS_ACEITOS = {\n    'image/jpeg': 'imagem',\n    'image/jpg': 'imagem',\n    'image/png': 'imagem',\n    'image/webp': 'imagem',\n    'application/pdf': 'pdf',\n};\nconst TAMANHO_MAXIMO = 10 * 1024 * 1024;\nconst ROTULO_CATEGORIA = {\n    'refeição': 'refeicao',\n    refeicao: 'refeicao',\n    transporte: 'transporte',\n    hospedagem: 'hospedagem',\n    material: 'material',\n    outros: 'outros',\n};\nfunction semAcento(s) {\n    return String(s ?? '')\n        .toLowerCase()\n        .normalize('NFD')\n        .replace(/[\\u0300-\\u036f]/g, '')\n        .trim();\n}\nfunction tamanhoEmBytes(v) {\n    if (typeof v === 'number')\n        return v;\n    const m = String(v ?? '').trim().match(/^([\\d.,]+)\\s*([kKmMgG]?)[bB]?$/);\n    if (!m)\n        return 0;\n    const n = Number(m[1].replace(',', '.'));\n    const mult = { '': 1, k: 1024, m: 1024 * 1024, g: 1024 * 1024 * 1024 }[m[2].toLowerCase()];\n    return Math.round(n * mult);\n}\nfunction validarPedido(form, binario, agoraIso, execucao) {\n    const chaveBin = binario ? Object.keys(binario)[0] : undefined;\n    const arq = chaveBin ? binario[chaveBin] : undefined;\n    const mime = String(arq?.mimeType ?? '').toLowerCase();\n    const tipo = TIPOS_ACEITOS[mime] ?? '';\n    const tamanho = tamanhoEmBytes(arq?.fileSize);\n    const email = String(form['E-mail corporativo'] ?? form.email ?? '').trim().toLowerCase();\n    const categoria = ROTULO_CATEGORIA[semAcento(form['Categoria'] ?? form.categoria)] ?? 'outros';\n    let motivo = '';\n    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$/.test(email))\n        motivo = 'Informe um e-mail corporativo válido.';\n    else if (!arq)\n        motivo = 'Anexe o comprovante (foto ou PDF).';\n    else if (!tipo)\n        motivo = `Formato ${mime || 'desconhecido'} não aceito. Envie JPG, PNG, WEBP ou PDF.`;\n    else if (tamanho > TAMANHO_MAXIMO)\n        motivo = 'O arquivo passa de 10 MB.';\n    const ext = tipo === 'pdf' ? 'pdf' : (String(arq?.fileExtension ?? mime.split('/')[1] ?? 'jpg').replace('jpeg', 'jpg'));\n    return {\n        protocolo: `RMB-${agoraIso.slice(0, 10).replace(/-/g, '')}-${execucao}`,\n        colaborador: String(form['Nome'] ?? '').trim().slice(0, 120),\n        email,\n        centro_custo: String(form['Centro de custo'] ?? '').trim(),\n        categoria_declarada: categoria,\n        descricao: String(form['Descrição da despesa'] ?? '').trim().slice(0, 500),\n        arquivo_nome: String(arq?.fileName ?? ''),\n        arquivo_mime: mime,\n        arquivo_tamanho: tamanho,\n        tipo_arquivo: tipo,\n        extensao: ext,\n        valido: motivo === '',\n        motivo_invalido: motivo,\n    };\n}\nfunction extrairJson(texto) {\n    const t = String(texto ?? '');\n    const cerca = t.match(/```(?:json)?\\s*([\\s\\S]*?)```/i);\n    const corpo = cerca ? cerca[1] : t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1);\n    try {\n        return JSON.parse(corpo);\n    }\n    catch {\n        return null;\n    }\n}\nfunction textoGemini(item) {\n    if (!item)\n        return '';\n    if (typeof item.content === 'string')\n        return item.content;\n    const partes = item?.content?.parts ?? item?.candidates?.[0]?.content?.parts;\n    if (Array.isArray(partes))\n        return partes.map((p) => p.text ?? '').join('');\n    if (typeof item.text === 'string')\n        return item.text;\n    return JSON.stringify(item);\n}\nfunction numero(v) {\n    if (typeof v === 'number')\n        return v;\n    let s = String(v ?? '').replace(/[^\\d.,-]/g, '');\n    if (s.includes(',') && s.lastIndexOf(',') > s.lastIndexOf('.'))\n        s = s.replace(/\\./g, '').replace(',', '.');\n    else\n        s = s.replace(/,/g, '');\n    const n = Number(s);\n    return Number.isFinite(n) ? Math.round(n * 100) / 100 : 0;\n}\nfunction cnpjValido(cnpj) {\n    const c = String(cnpj ?? '').replace(/\\D/g, '');\n    if (c.length !== 14 || /^(\\d)\\1{13}$/.test(c))\n        return false;\n    const calc = (base, pesos) => {\n        const s = pesos.reduce((acc, p, i) => acc + Number(base[i]) * p, 0);\n        const r = s % 11;\n        return r < 2 ? 0 : 11 - r;\n    };\n    const d1 = calc(c, [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2]);\n    const d2 = calc(c, [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2]);\n    return d1 === Number(c[12]) && d2 === Number(c[13]);\n}\nfunction interpretarLeitura(item) {\n    const j = extrairJson(textoGemini(item)) ?? {};\n    const cnpj = String(j.cnpj_emitente ?? '').replace(/\\D/g, '');\n    const data = /^\\d{4}-\\d{2}-\\d{2}$/.test(String(j.data_emissao ?? '')) ? String(j.data_emissao) : '';\n    const cat = ROTULO_CATEGORIA[semAcento(j.categoria_inferida)] ?? 'outros';\n    const valor = numero(j.valor_total);\n    const conf = Math.max(0, Math.min(1, Number(j.confianca ?? 0)));\n    return {\n        legivel: j.legivel !== false && valor > 0 && data !== '' && conf >= 0.6,\n        cnpj_emitente: cnpj,\n        razao_social: String(j.razao_social ?? '').slice(0, 150),\n        data_emissao: data,\n        valor_total: valor,\n        categoria_inferida: cat,\n        confianca: conf,\n    };\n}\nfunction chaveComprovante(l) {\n    return `${l.cnpj_emitente || 'semcnpj'}|${l.data_emissao}|${l.valor_total.toFixed(2)}`;\n}\nfunction aplicarPolitica(p, l, planilha, cnpjInfo, hojeIso) {\n    const motivosV = [];\n    const motivosE = [];\n    const chave = chaveComprovante(l);\n    const duplicado = (planilha ?? []).some((r) => String(r?.chave ?? '') === chave && !['reprovado', 'cancelado'].includes(String(r?.status ?? '')));\n    const dias = Math.floor((Date.parse(hojeIso.slice(0, 10)) - Date.parse(l.data_emissao)) / 86400000);\n    const limite = LIMITES[p.categoria_declarada];\n    const situacao = String(cnpjInfo?.descricao_situacao_cadastral ?? '').toUpperCase();\n    const consultou = !!cnpjInfo?.cnpj;\n    const emitenteStatus = !l.cnpj_emitente ? 'sem_cnpj' : !cnpjValido(l.cnpj_emitente) ? 'cnpj_invalido' : consultou ? situacao || 'desconhecida' : 'nao_conferido';\n    if (duplicado)\n        motivosV.push('comprovante já apresentado');\n    if (dias > PRAZO_MAXIMO_DIAS)\n        motivosV.push(`emitido há ${dias} dias (máximo ${PRAZO_MAXIMO_DIAS})`);\n    if (dias < 0)\n        motivosV.push('data de emissão no futuro');\n    if (emitenteStatus === 'cnpj_invalido')\n        motivosV.push('CNPJ do emitente inválido');\n    if (consultou && situacao && situacao !== 'ATIVA')\n        motivosV.push(`emitente com situação ${situacao}`);\n    if (l.valor_total > limite)\n        motivosE.push(`valor R$ ${l.valor_total.toFixed(2)} acima do limite de R$ ${limite.toFixed(2)}`);\n    if (dias > PRAZO_NORMAL_DIAS && dias <= PRAZO_MAXIMO_DIAS)\n        motivosE.push(`emitido há ${dias} dias (normal até ${PRAZO_NORMAL_DIAS})`);\n    if (l.categoria_inferida !== p.categoria_declarada && l.categoria_inferida !== 'outros')\n        motivosE.push(`categoria declarada ${p.categoria_declarada}, comprovante parece ${l.categoria_inferida}`);\n    if (emitenteStatus === 'nao_conferido' || emitenteStatus === 'sem_cnpj')\n        motivosE.push('emitente não conferido');\n    const resultado = motivosV.length ? 'violacao' : motivosE.length ? 'excecao' : 'dentro';\n    return { resultado, motivos: motivosV.length ? motivosV : motivosE, dias_desde_emissao: dias, limite, chave, emitente_status: emitenteStatus };\n}\nfunction brl(v) {\n    return `R$ ${Number(v ?? 0).toFixed(2).replace('.', ',')}`;\n}\nfunction mensagemGestor(p, l, pol) {\n    return [\n        `🧾 <b>Reembolso para aprovar</b> — ${p.protocolo}`,\n        `<b>Colaborador:</b> ${p.colaborador} · <b>Centro de custo:</b> ${p.centro_custo}`,\n        `<b>Valor:</b> ${brl(l.valor_total)} · <b>Categoria:</b> ${p.categoria_declarada}`,\n        `<b>Emitente:</b> ${l.razao_social || '-'} (${l.cnpj_emitente || 'sem CNPJ'}) · emissão ${l.data_emissao}`,\n        `<b>Por que precisa de aprovação:</b> ${pol.motivos.join('; ')}`,\n    ].join('\\n');\n}\nfunction emailColaborador(p, l, status, motivo) {\n    const titulo = { aprovado: 'aprovado ✅', reprovado: 'reprovado', expirado: 'sem resposta do gestor', aguardando_leitura: 'recebido — em análise manual' }[status] ?? status;\n    return [\n        `<p>Olá ${p.colaborador.split(' ')[0] || ''},</p>`,\n        `<p>Seu pedido de reembolso <b>${p.protocolo}</b> foi <b>${titulo}</b>.</p>`,\n        l ? `<p>Valor: ${brl(l.valor_total)} · Emissão: ${l.data_emissao} · Categoria: ${p.categoria_declarada}</p>` : '',\n        motivo ? `<p>Motivo: ${motivo}</p>` : '',\n        '<p>— Financeiro</p>',\n    ]\n        .filter(Boolean)\n        .join('\\n');\n}\nfunction linhaPlanilha(p, l, pol, status, motivo, decisor, link, agoraIso) {\n    return {\n        protocolo: p.protocolo,\n        data_pedido: agoraIso,\n        colaborador: p.colaborador,\n        email: p.email,\n        centro_custo: p.centro_custo,\n        categoria_declarada: p.categoria_declarada,\n        categoria_inferida: l?.categoria_inferida ?? '',\n        cnpj_emitente: l?.cnpj_emitente ?? '',\n        razao_social: l?.razao_social ?? '',\n        data_emissao: l?.data_emissao ?? '',\n        valor: l ? l.valor_total : '',\n        resultado_politica: pol?.resultado ?? '',\n        status,\n        motivo,\n        decisor,\n        link_comprovante: link,\n        chave: pol?.chave ?? (l ? chaveComprovante(l) : ''),\n    };\n}\n\n// ---- entrada ----\n\nconst base = $('Interpretar leitura').first().json;\nconst cnpjInfo = $('Conferir emitente (BrasilAPI)').first().json;\nconst linhas = $input.all().map(i => i.json).filter(r => r && r.protocolo);\nconst pol = aplicarPolitica(base, base.leitura, linhas, cnpjInfo, new Date().toISOString());\nreturn [{ json: { ...base, politica: pol, mensagem_gestor: mensagemGestor(base, base.leitura, pol) } }];"
+        "jsCode": "// ---- regras/reembolso.ts (gerado de TypeScript; não editar aqui) ----\nconst CATEGORIAS = ['refeicao', 'transporte', 'hospedagem', 'material', 'outros'];\nconst LIMITES = { refeicao: 80, transporte: 150, hospedagem: 400, material: 200, outros: 100 };\nconst PRAZO_NORMAL_DIAS = 30;\nconst PRAZO_MAXIMO_DIAS = 60;\nconst TIPOS_ACEITOS = {\n    'image/jpeg': 'imagem',\n    'image/jpg': 'imagem',\n    'image/png': 'imagem',\n    'image/webp': 'imagem',\n    'application/pdf': 'pdf',\n};\nconst TAMANHO_MAXIMO = 10 * 1024 * 1024;\nconst ROTULO_CATEGORIA = {\n    'refeição': 'refeicao',\n    refeicao: 'refeicao',\n    transporte: 'transporte',\n    hospedagem: 'hospedagem',\n    material: 'material',\n    outros: 'outros',\n};\nfunction semAcento(s) {\n    return String(s ?? '')\n        .toLowerCase()\n        .normalize('NFD')\n        .replace(/[\\u0300-\\u036f]/g, '')\n        .trim();\n}\nfunction tamanhoEmBytes(v) {\n    if (typeof v === 'number')\n        return v;\n    const m = String(v ?? '').trim().match(/^([\\d.,]+)\\s*([kKmMgG]?)[bB]?$/);\n    if (!m)\n        return 0;\n    const n = Number(m[1].replace(',', '.'));\n    const mult = { '': 1, k: 1024, m: 1024 * 1024, g: 1024 * 1024 * 1024 }[m[2].toLowerCase()];\n    return Math.round(n * mult);\n}\nfunction validarPedido(form, binario, agoraIso, execucao) {\n    const chaveBin = binario ? Object.keys(binario)[0] : undefined;\n    const arq = chaveBin ? binario[chaveBin] : undefined;\n    const mime = String(arq?.mimeType ?? '').toLowerCase();\n    const tipo = TIPOS_ACEITOS[mime] ?? '';\n    const tamanho = tamanhoEmBytes(arq?.fileSize);\n    const email = String(form['E-mail corporativo'] ?? form.email ?? '').trim().toLowerCase();\n    const categoria = ROTULO_CATEGORIA[semAcento(form['Categoria'] ?? form.categoria)] ?? 'outros';\n    let motivo = '';\n    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$/.test(email))\n        motivo = 'Informe um e-mail corporativo válido.';\n    else if (!arq)\n        motivo = 'Anexe o comprovante (foto ou PDF).';\n    else if (!tipo)\n        motivo = `Formato ${mime || 'desconhecido'} não aceito. Envie JPG, PNG, WEBP ou PDF.`;\n    else if (tamanho > TAMANHO_MAXIMO)\n        motivo = 'O arquivo passa de 10 MB.';\n    const ext = tipo === 'pdf' ? 'pdf' : (String(arq?.fileExtension ?? mime.split('/')[1] ?? 'jpg').replace('jpeg', 'jpg'));\n    return {\n        protocolo: `RMB-${agoraIso.slice(0, 10).replace(/-/g, '')}-${execucao}`,\n        colaborador: String(form['Nome'] ?? '').trim().slice(0, 120),\n        email,\n        centro_custo: String(form['Centro de custo'] ?? '').trim(),\n        categoria_declarada: categoria,\n        descricao: String(form['Descrição da despesa'] ?? '').trim().slice(0, 500),\n        arquivo_nome: String(arq?.fileName ?? ''),\n        arquivo_mime: mime,\n        arquivo_tamanho: tamanho,\n        tipo_arquivo: tipo,\n        extensao: ext,\n        valido: motivo === '',\n        motivo_invalido: motivo,\n    };\n}\nfunction extrairJson(texto) {\n    const t = String(texto ?? '');\n    const cerca = t.match(/```(?:json)?\\s*([\\s\\S]*?)```/i);\n    const corpo = cerca ? cerca[1] : t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1);\n    try {\n        return JSON.parse(corpo);\n    }\n    catch {\n        return null;\n    }\n}\nfunction textoGemini(item) {\n    if (!item)\n        return '';\n    if (typeof item.content === 'string')\n        return item.content;\n    const partes = item?.content?.parts ?? item?.candidates?.[0]?.content?.parts;\n    if (Array.isArray(partes))\n        return partes.map((p) => p.text ?? '').join('');\n    if (typeof item.text === 'string')\n        return item.text;\n    return JSON.stringify(item);\n}\nfunction numero(v) {\n    if (typeof v === 'number')\n        return v;\n    let s = String(v ?? '').replace(/[^\\d.,-]/g, '');\n    if (s.includes(',') && s.lastIndexOf(',') > s.lastIndexOf('.'))\n        s = s.replace(/\\./g, '').replace(',', '.');\n    else\n        s = s.replace(/,/g, '');\n    const n = Number(s);\n    return Number.isFinite(n) ? Math.round(n * 100) / 100 : 0;\n}\nfunction cnpjValido(cnpj) {\n    const c = String(cnpj ?? '').replace(/\\D/g, '');\n    if (c.length !== 14 || /^(\\d)\\1{13}$/.test(c))\n        return false;\n    const calc = (base, pesos) => {\n        const s = pesos.reduce((acc, p, i) => acc + Number(base[i]) * p, 0);\n        const r = s % 11;\n        return r < 2 ? 0 : 11 - r;\n    };\n    const d1 = calc(c, [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2]);\n    const d2 = calc(c, [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2]);\n    return d1 === Number(c[12]) && d2 === Number(c[13]);\n}\nfunction interpretarLeitura(item) {\n    const j = extrairJson(textoGemini(item)) ?? {};\n    const cnpj = String(j.cnpj_emitente ?? '').replace(/\\D/g, '');\n    const data = /^\\d{4}-\\d{2}-\\d{2}$/.test(String(j.data_emissao ?? '')) ? String(j.data_emissao) : '';\n    const cat = ROTULO_CATEGORIA[semAcento(j.categoria_inferida)] ?? 'outros';\n    const valor = numero(j.valor_total);\n    const conf = Math.max(0, Math.min(1, Number(j.confianca ?? 0)));\n    return {\n        legivel: j.legivel !== false && valor > 0 && data !== '' && conf >= 0.6,\n        cnpj_emitente: cnpj,\n        razao_social: String(j.razao_social ?? '').slice(0, 150),\n        data_emissao: data,\n        valor_total: valor,\n        categoria_inferida: cat,\n        confianca: conf,\n    };\n}\nfunction chaveComprovante(l) {\n    return `${l.cnpj_emitente || 'semcnpj'}|${l.data_emissao}|${l.valor_total.toFixed(2)}`;\n}\nfunction aplicarPolitica(p, l, planilha, cnpjInfo, hojeIso) {\n    const motivosV = [];\n    const motivosE = [];\n    const chave = chaveComprovante(l);\n    const duplicado = (planilha ?? []).some((r) => String(r?.chave ?? '') === chave && !['reprovado', 'cancelado'].includes(String(r?.status ?? '')));\n    const dias = Math.floor((Date.parse(hojeIso.slice(0, 10)) - Date.parse(l.data_emissao)) / 86400000);\n    const limite = LIMITES[p.categoria_declarada];\n    const situacao = String(cnpjInfo?.descricao_situacao_cadastral ?? '').toUpperCase();\n    const consultou = !!cnpjInfo?.cnpj;\n    const emitenteStatus = !l.cnpj_emitente ? 'sem_cnpj' : !cnpjValido(l.cnpj_emitente) ? 'cnpj_invalido' : consultou ? situacao || 'desconhecida' : 'nao_conferido';\n    if (duplicado)\n        motivosV.push('comprovante já apresentado');\n    if (dias > PRAZO_MAXIMO_DIAS)\n        motivosV.push(`emitido há ${dias} dias (máximo ${PRAZO_MAXIMO_DIAS})`);\n    if (dias < 0)\n        motivosV.push('data de emissão no futuro');\n    if (emitenteStatus === 'cnpj_invalido')\n        motivosV.push('CNPJ do emitente inválido');\n    if (consultou && situacao && situacao !== 'ATIVA')\n        motivosV.push(`emitente com situação ${situacao}`);\n    if (l.valor_total > limite)\n        motivosE.push(`valor R$ ${l.valor_total.toFixed(2)} acima do limite de R$ ${limite.toFixed(2)}`);\n    if (dias > PRAZO_NORMAL_DIAS && dias <= PRAZO_MAXIMO_DIAS)\n        motivosE.push(`emitido há ${dias} dias (normal até ${PRAZO_NORMAL_DIAS})`);\n    if (l.categoria_inferida !== p.categoria_declarada && l.categoria_inferida !== 'outros')\n        motivosE.push(`categoria declarada ${p.categoria_declarada}, comprovante parece ${l.categoria_inferida}`);\n    if (emitenteStatus === 'nao_conferido' || emitenteStatus === 'sem_cnpj')\n        motivosE.push('emitente não conferido');\n    const resultado = motivosV.length ? 'violacao' : motivosE.length ? 'excecao' : 'dentro';\n    return { resultado, motivos: motivosV.length ? motivosV : motivosE, dias_desde_emissao: dias, limite, chave, emitente_status: emitenteStatus };\n}\nfunction brl(v) {\n    return `R$ ${Number(v ?? 0).toFixed(2).replace('.', ',')}`;\n}\nfunction mensagemGestor(p, l, pol) {\n    return [\n        `🧾 <b>Reembolso para aprovar</b> — ${p.protocolo}`,\n        `<b>Colaborador:</b> ${p.colaborador} · <b>Centro de custo:</b> ${p.centro_custo}`,\n        `<b>Valor:</b> ${brl(l.valor_total)} · <b>Categoria:</b> ${p.categoria_declarada}`,\n        `<b>Emitente:</b> ${l.razao_social || '-'} (${l.cnpj_emitente || 'sem CNPJ'}) · emissão ${l.data_emissao}`,\n        `<b>Por que precisa de aprovação:</b> ${pol.motivos.join('; ')}`,\n    ].join('\\n');\n}\nfunction emailColaborador(p, l, status, motivo) {\n    const titulo = { aprovado: 'aprovado ✅', reprovado: 'reprovado', expirado: 'sem resposta do gestor', aguardando_leitura: 'recebido — em análise manual' }[status] ?? status;\n    return [\n        `<p>Olá ${p.colaborador.split(' ')[0] || ''},</p>`,\n        `<p>Seu pedido de reembolso <b>${p.protocolo}</b> foi <b>${titulo}</b>.</p>`,\n        l ? `<p>Valor: ${brl(l.valor_total)} · Emissão: ${l.data_emissao} · Categoria: ${p.categoria_declarada}</p>` : '',\n        motivo ? `<p>Motivo: ${motivo}</p>` : '',\n        '<p>— Financeiro</p>',\n    ]\n        .filter(Boolean)\n        .join('\\n');\n}\nfunction linhaPlanilha(p, l, pol, status, motivo, decisor, link, agoraIso) {\n    return {\n        protocolo: p.protocolo,\n        data_pedido: agoraIso,\n        colaborador: p.colaborador,\n        email: p.email,\n        centro_custo: p.centro_custo,\n        categoria_declarada: p.categoria_declarada,\n        categoria_inferida: l?.categoria_inferida ?? '',\n        cnpj_emitente: l?.cnpj_emitente ?? '',\n        razao_social: l?.razao_social ?? '',\n        data_emissao: l?.data_emissao ?? '',\n        valor: l ? l.valor_total : '',\n        resultado_politica: pol?.resultado ?? '',\n        status,\n        motivo,\n        decisor,\n        link_comprovante: link,\n        chave: pol?.chave ?? (l ? chaveComprovante(l) : ''),\n    };\n}\n\n// ---- entrada ----\n\nconst base = $('Interpretar leitura').first().json;\nconst cnpjInfo = $('Conferir emitente (BrasilAPI)').first().json;\nconst linhas = $input.all().map(i => i.json).filter(r => r && r.protocolo);\nconst pol = aplicarPolitica(base, base.leitura, linhas, cnpjInfo, new Date().toISOString());\nreturn [{ json: { ...base, politica: pol, mensagem_gestor: mensagemGestor(base, base.leitura, pol), mensagem_gestor_html: mensagemGestor(base, base.leitura, pol).replace(/\\n/g, '<br>') } }];"
       }
     },
     {
@@ -755,10 +755,10 @@
       }
     },
     {
-      "id": "e86e0d45-339e-42cb-9a13-6672127a5388",
-      "name": "Aprovação do gestor (Telegram)",
-      "type": "n8n-nodes-base.telegram",
-      "typeVersion": 1.2,
+      "id": "44731ac6-ae47-4d8f-a8e1-f917b9dee7ca",
+      "name": "Aprovação do gestor (Gmail)",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
       "position": [
         2860,
         620
@@ -766,14 +766,15 @@
       "parameters": {
         "resource": "message",
         "operation": "sendAndWait",
-        "chatId": "@@CFG:TELEGRAM_CHAT_GESTOR",
-        "message": "={{ $json.mensagem_gestor }}",
+        "sendTo": "@@CFG:EMAIL_GESTOR",
+        "subject": "=Aprovar reembolso {{ $json.protocolo }}: {{ $json.colaborador }}",
+        "message": "={{ $json.mensagem_gestor_html }}",
         "responseType": "approval",
         "approvalOptions": {
           "values": {
             "approvalType": "double",
-            "approveLabel": "✅ Aprovar",
-            "disapproveLabel": "❌ Reprovar"
+            "approveLabel": "Aprovar",
+            "disapproveLabel": "Reprovar"
           }
         },
         "options": {
@@ -788,12 +789,12 @@
         }
       },
       "credentials": {
-        "telegramApi": {
-          "id": "@@CRED:telegram",
-          "name": "Telegram Bot"
+        "gmailOAuth2": {
+          "id": "@@CRED:gmail",
+          "name": "Gmail account"
         }
       },
-      "webhookId": "24f42a1d-c9b7-43ea-87a7-4bcc929cc152",
+      "webhookId": "c888fd37-75b6-4968-9619-a6c3220ed274",
       "retryOnFail": true,
       "maxTries": 3,
       "waitBetweenTries": 3000,
@@ -815,8 +816,8 @@
       }
     },
     {
-      "id": "da5f1b8c-7bd9-483f-b4b7-7728613252df",
-      "name": "Telegram indisponível",
+      "id": "e6de39aa-9cd8-4039-83eb-a68e82fe88db",
+      "name": "Gmail indisponível",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
@@ -826,7 +827,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "const base = $('Aplicar política').first().json;\nreturn [{ json: { ...base, status: 'pendente_gestor', motivo: 'aprovação não enviada (Telegram indisponível): ' + base.politica.motivos.join('; '), decisor: 'pendente' } }];"
+        "jsCode": "const base = $('Aplicar política').first().json;\nreturn [{ json: { ...base, status: 'pendente_gestor', motivo: 'aprovação não enviada (Gmail indisponível): ' + base.politica.motivos.join('; '), decisor: 'pendente' } }];"
       }
     },
     {
@@ -924,7 +925,9 @@
           "matchingColumns": [],
           "schema": []
         },
-        "options": {}
+        "options": {
+          "useAppend": true
+        }
       },
       "credentials": {
         "googleSheetsOAuth2Api": {
@@ -1115,7 +1118,9 @@
           "matchingColumns": [],
           "schema": []
         },
-        "options": {}
+        "options": {
+          "useAppend": true
+        }
       },
       "credentials": {
         "googleSheetsOAuth2Api": {
@@ -1500,7 +1505,7 @@
         ],
         [
           {
-            "node": "Aprovação do gestor (Telegram)",
+            "node": "Aprovação do gestor (Gmail)",
             "type": "main",
             "index": 0
           }
@@ -1514,14 +1519,14 @@
         ],
         [
           {
-            "node": "Aprovação do gestor (Telegram)",
+            "node": "Aprovação do gestor (Gmail)",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Aprovação do gestor (Telegram)": {
+    "Aprovação do gestor (Gmail)": {
       "main": [
         [
           {
@@ -1532,7 +1537,7 @@
         ],
         [
           {
-            "node": "Telegram indisponível",
+            "node": "Gmail indisponível",
             "type": "main",
             "index": 0
           }
@@ -1572,7 +1577,7 @@
         ]
       ]
     },
-    "Telegram indisponível": {
+    "Gmail indisponível": {
       "main": [
         [
           {
