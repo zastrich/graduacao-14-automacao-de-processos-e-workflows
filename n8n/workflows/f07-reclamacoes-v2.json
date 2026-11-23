@@ -618,8 +618,8 @@
         520
       ],
       "parameters": {
-        "schemaType": "fromJson",
-        "jsonSchemaExample": "{\n  \"decisao\": \"em_andamento\",\n  \"card_relacionado\": \"65f0c1a2b3c4d5e6f7a8b9c0\",\n  \"resposta_cliente\": \"Identificamos que este problema já está sendo tratado pela equipe de desenvolvimento...\",\n  \"comentario_interno\": \"Mesmo erro de exportação do card relacionado.\"\n}"
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"decisao\": {\n      \"type\": [\n        \"string\",\n        \"null\"\n      ]\n    },\n    \"card_relacionado\": {\n      \"type\": [\n        \"string\",\n        \"null\"\n      ]\n    },\n    \"resposta_cliente\": {\n      \"type\": [\n        \"string\",\n        \"null\"\n      ]\n    },\n    \"comentario_interno\": {\n      \"type\": [\n        \"string\",\n        \"null\"\n      ]\n    }\n  },\n  \"required\": [\n    \"decisao\",\n    \"card_relacionado\",\n    \"resposta_cliente\",\n    \"comentario_interno\"\n  ]\n}"
       }
     },
     {

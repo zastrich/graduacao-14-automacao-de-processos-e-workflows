@@ -123,6 +123,8 @@ function escapar(s) {
 // ---- entrada ----
 
 const email = $('Dados válidos?').item.json;
-const c = validarClassificacao($json, 'ia');
+const falhou = $json.output === undefined;
+const c = falhou ? validarClassificacao({}, 'falha') : validarClassificacao($json, 'ia');
 const proto = protocolo(new Date().toISOString(), $execution.id, String($itemIndex + 1));
-return { json: { ...email, ...c, protocolo: proto, urgente: ehUrgente(c) } };
+const extra = falhou ? { erro_ia: String($json.error?.message ?? $json.error ?? 'falha na IA').slice(0, 300) } : {};
+return { json: { ...email, ...c, protocolo: proto, urgente: falhou ? false : ehUrgente(c), ...extra } };

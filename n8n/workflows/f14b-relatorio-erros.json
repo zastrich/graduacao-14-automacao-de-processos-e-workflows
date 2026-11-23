@@ -253,8 +253,8 @@
         680
       ],
       "parameters": {
-        "schemaType": "fromJson",
-        "jsonSchemaExample": "{\n  \"resumo\": \"...\",\n  \"principais_causas\": [\n    {\n      \"causa\": \"credencial\",\n      \"workflows\": [\n        \"[F01] Triagem de e-mails de suporte\"\n      ],\n      \"acao_sugerida\": \"Renovar o OAuth do Gmail.\"\n    }\n  ],\n  \"tendencia\": \"estavel\"\n}"
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"resumo\": {\n      \"type\": [\n        \"string\",\n        \"null\"\n      ]\n    },\n    \"principais_causas\": {\n      \"type\": [\n        \"array\",\n        \"null\"\n      ],\n      \"items\": {\n        \"type\": [\n          \"object\",\n          \"null\"\n        ],\n        \"properties\": {\n          \"causa\": {\n            \"type\": [\n              \"string\",\n              \"null\"\n            ]\n          },\n          \"workflows\": {\n            \"type\": [\n              \"array\",\n              \"null\"\n            ],\n            \"items\": {\n              \"type\": [\n                \"string\",\n                \"null\"\n              ]\n            }\n          },\n          \"acao_sugerida\": {\n            \"type\": [\n              \"string\",\n              \"null\"\n            ]\n          }\n        },\n        \"required\": [\n          \"causa\",\n          \"workflows\",\n          \"acao_sugerida\"\n        ]\n      }\n    },\n    \"tendencia\": {\n      \"type\": [\n        \"string\",\n        \"null\"\n      ]\n    }\n  },\n  \"required\": [\n    \"resumo\",\n    \"principais_causas\",\n    \"tendencia\"\n  ]\n}"
       }
     },
     {

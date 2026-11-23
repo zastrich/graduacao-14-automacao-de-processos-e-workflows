@@ -495,8 +495,8 @@
         520
       ],
       "parameters": {
-        "schemaType": "fromJson",
-        "jsonSchemaExample": "{\n  \"resumo\": \"Aula prática de acordes básicos...\",\n  \"pontos_positivos\": [\n    \"participação\"\n  ],\n  \"dificuldades\": [\n    \"poucos violões\"\n  ],\n  \"sugestoes\": [\n    \"trazer mais instrumentos\"\n  ],\n  \"sentimento\": \"positivo\"\n}"
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"resumo\": {\n      \"type\": [\n        \"string\",\n        \"null\"\n      ]\n    },\n    \"pontos_positivos\": {\n      \"type\": [\n        \"array\",\n        \"null\"\n      ],\n      \"items\": {\n        \"type\": [\n          \"string\",\n          \"null\"\n        ]\n      }\n    },\n    \"dificuldades\": {\n      \"type\": [\n        \"array\",\n        \"null\"\n      ],\n      \"items\": {\n        \"type\": [\n          \"string\",\n          \"null\"\n        ]\n      }\n    },\n    \"sugestoes\": {\n      \"type\": [\n        \"array\",\n        \"null\"\n      ],\n      \"items\": {\n        \"type\": [\n          \"string\",\n          \"null\"\n        ]\n      }\n    },\n    \"sentimento\": {\n      \"type\": [\n        \"string\",\n        \"null\"\n      ]\n    }\n  },\n  \"required\": [\n    \"resumo\",\n    \"pontos_positivos\",\n    \"dificuldades\",\n    \"sugestoes\",\n    \"sentimento\"\n  ]\n}"
       }
     },
     {

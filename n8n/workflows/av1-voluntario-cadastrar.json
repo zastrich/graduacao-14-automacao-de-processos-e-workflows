@@ -370,8 +370,8 @@
         680
       ],
       "parameters": {
-        "schemaType": "fromJson",
-        "jsonSchemaExample": "{\n  \"adequado\": true,\n  \"motivo\": \"\",\n  \"categoria\": \"musica\",\n  \"titulo_publico\": \"Violão do zero\",\n  \"descricao_publica\": \"Aprenda os primeiros acordes...\"\n}"
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"adequado\": {\n      \"type\": [\n        \"boolean\",\n        \"null\"\n      ]\n    },\n    \"motivo\": {\n      \"type\": [\n        \"string\",\n        \"null\"\n      ]\n    },\n    \"categoria\": {\n      \"type\": [\n        \"string\",\n        \"null\"\n      ]\n    },\n    \"titulo_publico\": {\n      \"type\": [\n        \"string\",\n        \"null\"\n      ]\n    },\n    \"descricao_publica\": {\n      \"type\": [\n        \"string\",\n        \"null\"\n      ]\n    }\n  },\n  \"required\": [\n    \"adequado\",\n    \"motivo\",\n    \"categoria\",\n    \"titulo_publico\",\n    \"descricao_publica\"\n  ]\n}"
       }
     },
     {

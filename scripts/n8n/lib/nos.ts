@@ -245,8 +245,27 @@ export function modeloGroq(temperatura = 0.2): Record<string, unknown> {
   return { model: MODELO_GROQ, options: { temperature: temperatura, maxTokensToSample: 2048 } };
 }
 
+/**
+ * Converte o exemplo de saída em JSON Schema onde todo campo é obrigatório mas aceita `null`.
+ * O modo "fromJson" do n8n infere tipos estritos (produto: string) e rejeita a saída comum
+ * dos modelos com `null`, o que derrubava a classificação (visto no teste real do F01).
+ */
+export function schemaTolerante(exemplo: unknown): Record<string, unknown> {
+  const tipo = (v: unknown): Record<string, unknown> => {
+    if (v === null || v === undefined) return { type: ['string', 'null'] };
+    if (Array.isArray(v)) return { type: ['array', 'null'], items: v.length ? tipo(v[0]) : {} };
+    if (typeof v === 'object') {
+      const props = Object.fromEntries(Object.entries(v as Record<string, unknown>).map(([k, x]) => [k, tipo(x)]));
+      return { type: ['object', 'null'], properties: props, required: Object.keys(props) };
+    }
+    return { type: [typeof v === 'number' ? 'number' : typeof v === 'boolean' ? 'boolean' : 'string', 'null'] };
+  };
+  const raiz = tipo(exemplo);
+  return { ...raiz, type: 'object' };
+}
+
 export function parserJson(exemplo: unknown): Record<string, unknown> {
-  return { schemaType: 'fromJson', jsonSchemaExample: JSON.stringify(exemplo, null, 2) };
+  return { schemaType: 'manual', inputSchema: JSON.stringify(schemaTolerante(exemplo), null, 2) };
 }
 
 /**
@@ -265,13 +284,15 @@ export function cadeiaIA(
     reserva?: 'gemini' | 'groq' | 'nenhuma';
     temperatura?: number;
     maxTokens?: number;
+    /** false = erro segue pela saída normal (1 item de entrada = 1 de saída, mantém o pareamento em lotes). */
+    erroNaSaida?: boolean;
   },
 ): string {
   const reserva = cfg.reserva ?? 'gemini';
   const temParser = cfg.exemploSaida !== undefined;
   add(wf, nome, 'chainLlm', chain(cfg.prompt, cfg.sistema, { parser: temParser, reserva: reserva !== 'nenhuma' }), {
     retry: RETRY_IA,
-    emErro: 'saidaErro',
+    emErro: cfg.erroNaSaida === false ? 'continuar' : 'saidaErro',
   });
   const principal = cfg.modelo ?? MODELO_LITE;
   const mPrin = add(wf, `${nome} · Gemini`, 'gemini', modeloGemini(principal, cfg.temperatura ?? 0.2, cfg.maxTokens), { credenciais: ['gemini'] });

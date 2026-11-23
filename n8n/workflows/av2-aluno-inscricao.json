@@ -634,8 +634,8 @@
         680
       ],
       "parameters": {
-        "schemaType": "fromJson",
-        "jsonSchemaExample": "{\n  \"recomendadas\": [\n    {\n      \"atividade_id\": \"ATV-20261123-AB12C\",\n      \"motivo\": \"Você gosta de música e aqui vai aprender violão desde o começo.\"\n    }\n  ]\n}"
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"recomendadas\": {\n      \"type\": [\n        \"array\",\n        \"null\"\n      ],\n      \"items\": {\n        \"type\": [\n          \"object\",\n          \"null\"\n        ],\n        \"properties\": {\n          \"atividade_id\": {\n            \"type\": [\n              \"string\",\n              \"null\"\n            ]\n          },\n          \"motivo\": {\n            \"type\": [\n              \"string\",\n              \"null\"\n            ]\n          }\n        },\n        \"required\": [\n          \"atividade_id\",\n          \"motivo\"\n        ]\n      }\n    }\n  },\n  \"required\": [\n    \"recomendadas\"\n  ]\n}"
       }
     },
     {
