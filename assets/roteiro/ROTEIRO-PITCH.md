@@ -1,21 +1,22 @@
 # Roteiro do Vídeo de Pitch: Automação de Processos e Workflows
 
-**Duração total:** 3:29 (limite do trabalho: 4:00)
+**Duração total:** 3:33 (213,2 s; limite do trabalho: 4:00)
+**Vídeo montado:** `assets/video/pitch.mp4` (1920×1080, 30 fps, H.264 + AAC). Gravado com `scripts/video/gravar.mts` e montado com `scripts/video/montar.mts`.
 **Narração:** voz clonada (ElevenLabs, `eleven_multilingual_v2`, velocidade 1.14), arquivos em `assets/roteiro/audio/`, textos em `assets/roteiro/narracao.json`.
 **Escopo:** apenas os fluxos criados neste trabalho (F01, F07, F06, Agenda Voluntária, F14). Os fluxos do trabalho anterior não aparecem.
 
 | # | Bloco | Áudio | Início | Duração |
 |---|-------|-------|--------|---------|
-| 1 | Problema e processos | 01-problema.mp3 | 0:00 | 22,8 s |
-| 2 | Arquitetura | 02-arquitetura.mp3 | 0:23 | 25,2 s |
-| 3 | F01 Suporte por e-mail | 03-suporte.mp3 | 0:48 | 34,6 s |
-| 4 | F07 Reclamações | 04-reclamacoes.mp3 | 1:23 | 22,7 s |
-| 5 | F06 Reembolso | 05-reembolso.mp3 | 1:46 | 26,7 s |
-| 6 | Agenda Voluntária | 06-agenda.mp3 | 2:13 | 37,0 s |
-| 7 | F14 Central de erros | 07-erros.mp3 | 2:50 | 24,5 s |
-| 8 | Resultado | 08-resultado.mp3 | 3:13 | 16,0 s |
+| 1 | Problema e processos | 01-problema.mp3 | 0:00 | 23,2 s |
+| 2 | Arquitetura | 02-arquitetura.mp3 | 0:23 | 26,1 s |
+| 3 | F01 Suporte por e-mail | 03-suporte.mp3 | 0:49 | 35,0 s |
+| 4 | F07 Reclamações | 04-reclamacoes.mp3 | 1:24 | 23,1 s |
+| 5 | F06 Reembolso | 05-reembolso.mp3 | 1:47 | 27,1 s |
+| 6 | Agenda Voluntária | 06-agenda.mp3 | 2:14 | 37,4 s |
+| 7 | F14 Central de erros | 07-erros.mp3 | 2:52 | 24,9 s |
+| 8 | Resultado | 08-resultado.mp3 | 3:17 | 16,4 s |
 
-Durações estimadas por tamanho do mp3 (128 kbps). Conferir com o ffmpeg na montagem.
+Durações reais da montagem: áudio medido com ffprobe + 0,4 s de respiro por bloco. As telas de carregamento das ações ao vivo (envio de formulário, processamento do fluxo, abertura de páginas) ficaram fora dos clipes.
 
 ---
 
