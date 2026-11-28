@@ -23,3 +23,4 @@ scripts/n8n/.estado.json
 n8n/tmp/
 scripts/video/.perfil/
 scripts/video/saida/
+scripts/video/ffmpeg/

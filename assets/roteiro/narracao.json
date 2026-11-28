@@ -5,7 +5,7 @@
   },
   {
     "arquivo": "02-arquitetura.mp3",
-    "texto": "A arquitetura se repete em todos os fluxos. Um gatilho recebe o evento. Um nó de código valida os dados. O Gemini classifica, lê imagens ou resume. Regras em código decidem, e as integrações agem: Gmail, Notion, Trello, Telegram, Discord, Google Planilhas e Drive. Tudo é registrado no Supabase, e qualquer falha cai na central de erros. As credenciais ficam só no n8n."
+    "texto": "A arquitetura se repete em todos os fluxos. Um gatilho recebe o evento. Um nó de código valida os dados. O Gemini classifica, lê imagens ou resume. Regras em código decidem, e as integrações agem: Gmail, Notion, Trello, Telegram, Discord, Google Planilhas e Drive. Tudo é registrado no Supabase, e qualquer falha cai na central de erros. As credenciais ficam só no ene oito ene."
   },
   {
     "arquivo": "03-suporte.mp3",
