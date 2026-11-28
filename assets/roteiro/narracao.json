@@ -1,0 +1,34 @@
+[
+  {
+    "arquivo": "01-problema.mp3",
+    "texto": "Toda organização tem processos em que alguém lê uma mensagem, decide, copia dados para outra ferramenta e avisa uma terceira pessoa. É lento e não deixa rastro. Neste trabalho eu automatizei cinco processos no n8n: suporte por e-mail, reclamações, reembolsos, uma agenda de voluntários e a central que vigia os erros de todos eles."
+  },
+  {
+    "arquivo": "02-arquitetura.mp3",
+    "texto": "A arquitetura se repete em todos os fluxos. Um gatilho recebe o evento. Um nó de código valida os dados. O Gemini classifica, lê imagens ou resume. Regras em código decidem, e as integrações agem: Gmail, Notion, Trello, Telegram, Discord, Google Planilhas e Drive. Tudo é registrado no Supabase, e qualquer falha cai na central de erros. As credenciais ficam só no n8n."
+  },
+  {
+    "arquivo": "03-suporte.mp3",
+    "texto": "No suporte, o n8n lê a caixa de e-mail a cada minuto e descarta mensagens repetidas. O Gemini devolve categoria, prioridade e um resumo sem dados pessoais. Spam recebe um rótulo, o resto vira tarefa no Notion, urgentes disparam alerta no Telegram, e o cliente recebe a resposta com protocolo. Testei até um e-mail mandando a IA ignorar as regras: ele foi tratado como o que era, uma cobrança duplicada. Se a IA falha, o e-mail vai para revisão manual."
+  },
+  {
+    "arquivo": "04-reclamacoes.mp3",
+    "texto": "Na triagem de reclamações, o formulário cria um card no Trello. O Gemini avalia o sentimento e compara com os chamados abertos. Dúvida simples é resolvida e fechada, problema já conhecido é ligado ao chamado existente, e caso grave vai para atendimento humano, com alerta no Discord. Cada decisão fica no card, no Supabase e no e-mail do cliente."
+  },
+  {
+    "arquivo": "05-reembolso.mp3",
+    "texto": "No reembolso, o colaborador envia a foto ou o PDF da nota. O Gemini lê CNPJ, data e valor, e a BrasilAPI confere o emitente. A política é aplicada por regra, não pela IA: dentro do limite, aprova na hora, comprovante repetido é reprovado, e acima do limite o gestor decide por e-mail, com botões de aprovar e reprovar. Tudo vai para o Drive e a planilha, e o colaborador é avisado."
+  },
+  {
+    "arquivo": "06-agenda.mp3",
+    "texto": "O quarto processo é uma agenda de voluntários, com quatro salas e horários de trinta minutos. O voluntário cadastra a atividade, a IA verifica se ela é adequada para crianças, e o fluxo oferece só horários livres, com sete dias de antecedência. A reserva passa por um Apps Script com trava: em um teste, três pedidos para o mesmo horário geraram uma única reserva. Os alunos se inscrevem com sugestões por interesse e lista de espera. Depois da aula, o voluntário registra a presença e baixa o certificado em PDF."
+  },
+  {
+    "arquivo": "07-erros.mp3",
+    "texto": "Falhas acontecem, o importante é não perdê-las. Todo fluxo aponta para a central de erros, que remove segredos, classifica a causa, agrupa erros iguais e avisa uma vez por hora: grave no Telegram, o restante no Discord. Um relatório diário é escrito pela IA. Quando o modelo principal do Gemini ficou fora do ar, o fluxo usou o modelo reserva sozinho."
+  },
+  {
+    "arquivo": "08-resultado.mp3",
+    "texto": "O resultado: treze workflows publicados, cinquenta e um testes automatizados e nove defeitos encontrados e corrigidos em execuções reais. A IA classifica e lê, o código decide, e uma pessoa aprova o que é crítico. Obrigado!"
+  }
+]

@@ -21,3 +21,5 @@ scripts/n8n/.estado.json
 .playwright-mcp/
 # Saídas temporárias de build/validação
 n8n/tmp/
+scripts/video/.perfil/
+scripts/video/saida/
