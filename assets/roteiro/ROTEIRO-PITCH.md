@@ -101,6 +101,6 @@ Durações reais da montagem: áudio medido com ffprobe + 0,4 s de respiro por b
 - [ ] Não exibir chaves, tokens nem a tela de `.env`.
 - [ ] Cada cena cortada ou estendida para a duração do seu áudio.
 - [ ] Vídeo final com no máximo 4:00.
-- [ ] Publicar no YouTube, Loom ou Drive e preencher o link abaixo.
+- [x] Publicar no YouTube, Loom ou Drive e preencher o link abaixo.
 
-**Link do vídeo publicado:** _(preencher após o upload)_
+**Link do vídeo publicado:** https://youtu.be/c3SkA3wx-i0 (YouTube, não listado)
