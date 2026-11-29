@@ -3,7 +3,7 @@
 Execução em 22/11/2026 (horário de Brasília), n8n 2.43.8 local, contas e serviços reais (Gemini, Supabase, Telegram, Discord, Notion, Trello, Google).
 Todos os e-mails de teste usaram aliases da conta `robert.schweppe.189818+ALIAS@a.fecaf.com.br`.
 Prints das execuções: `assets/prints/exec-*.png`. Certificado gerado: `assets/prints/certificado-voluntario-exemplo.pdf` (e `.png`).
-Ferramentas de teste: `scripts/n8n/e2e.ts` (ativar, execuções, saída de nós, consulta SQL, leitura de e-mails), `e2e-enviar-emails.ts`, `submeter-reclamacao.ts`, `submeter-reembolso.ts`.
+Ferramentas de teste: `scripts/02-trabalho-tecnico/n8n/e2e.ts` (ativar, execuções, saída de nós, consulta SQL, leitura de e-mails), `e2e-enviar-emails.ts`, `submeter-reclamacao.ts`, `submeter-reembolso.ts`.
 
 ## Resultado por fluxo (do mais simples ao mais complexo)
 

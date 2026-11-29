@@ -1,0 +1,28 @@
+/** Insere o sumário automático (com pontilhado) no parágrafo reservado sob o título "Sumário". */
+import { conectar } from "./lib.mts";
+const ID = process.argv[2];
+const b = await conectar();
+const p = b.contexts()[0].pages().find((x) => x.url().includes(`document/d/${ID}`))!;
+await p.bringToFront();
+await p.reload({ waitUntil: "domcontentloaded" });
+await p.waitForTimeout(9000);
+await p.mouse.click(900, 500);
+await p.keyboard.press("Control+Home");
+await p.keyboard.press("Control+f");
+await p.waitForTimeout(800);
+await p.keyboard.type("Sumário");
+await p.keyboard.press("Enter");
+await p.waitForTimeout(800);
+await p.keyboard.press("Escape");
+await p.waitForTimeout(600);
+await p.keyboard.press("End");
+await p.keyboard.press("ArrowDown");
+await p.waitForTimeout(500);
+await p.keyboard.press("Alt+/");
+await p.waitForTimeout(800);
+await p.keyboard.type("sumário", { delay: 60 });
+await p.waitForTimeout(1500);
+await p.getByText("Inserir sumário com caracteres líderes", { exact: false }).first().click();
+await p.waitForTimeout(4000);
+await p.screenshot({ path: "04-video-pitch/video/saida/toc-final.png" });
+await b.close();

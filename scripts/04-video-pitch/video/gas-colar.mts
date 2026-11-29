@@ -1,0 +1,12 @@
+import { conectar } from "./lib.mts";
+import fs from "node:fs";
+const b = await conectar();
+const p = b.contexts()[0].pages().find((x) => x.url().includes("script.google.com/home/projects"))!;
+await p.bringToFront();
+const codigo = fs.readFileSync(new URL("../../03-trabalho-teorico/populate-doc.gs", import.meta.url), "utf8");
+await p.evaluate((c) => { (window as any).monaco.editor.getModels()[0].setValue(c); }, codigo);
+await p.waitForTimeout(800);
+await p.keyboard.press("Control+S");
+await p.waitForTimeout(3000);
+console.log("colado", await p.evaluate(() => (window as any).monaco.editor.getModels()[0].getValue().length));
+await b.close();

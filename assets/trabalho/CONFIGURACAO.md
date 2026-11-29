@@ -1,6 +1,6 @@
 # Guia de configuração e publicação
 
-Passo a passo para alimentar as chaves e colocar os fluxos no ar. Tudo o que não depende de você já está pronto: workflows gerados em `n8n/workflows/`, Apps Script em `scripts/apps-script/`, schema do banco em `n8n/sql/` e scripts de publicação em `scripts/n8n/`.
+Passo a passo para alimentar as chaves e colocar os fluxos no ar. Tudo o que não depende de você já está pronto: workflows gerados em `n8n/workflows/`, Apps Script em `scripts/02-trabalho-tecnico/apps-script/`, schema do banco em `n8n/sql/` e scripts de publicação em `scripts/02-trabalho-tecnico/n8n/`.
 
 Todos os comandos rodam dentro de `scripts/`.
 
@@ -19,7 +19,7 @@ A instância do projeto (n8n 2.43.8) já está instalada em `n8n/instancia/` e a
 1. Encerre qualquer outro n8n que use a porta 5678 (inclusive o do trabalho anterior).
 2. Em um terminal separado: `npm run n8n:start` e abra http://localhost:5678 com a conta do trabalho anterior.
 3. `N8N_API_KEY` já foi copiada do `scripts/.env` do trabalho anterior, junto com `GEMINI_API_KEY`, `GOOGLE_OAUTH_*` e `TRELLO_API_KEY`/`TRELLO_TOKEN`. As variáveis que faltam estão marcadas com `# >>> PREENCHER` em `scripts/.env`. Teste: `npm run n8n:ping`.
-4. Desative os workflows antigos que vieram na base: `npx tsx n8n/arquivar-anteriores.ts --aplicar`.
+4. Desative os workflows antigos que vieram na base: `npx tsx 02-trabalho-tecnico/n8n/arquivar-anteriores.ts --aplicar`.
 
 ## 2. Chaves e serviços
 
@@ -39,7 +39,7 @@ Preencha `scripts/.env` (modelo comentado em `scripts/.env.example`):
 | `GMAIL_LABEL_*` | Workflow `[SETUP] Rótulos do Gmail` (seção 5) |
 | `SHEET_REEMBOLSOS_ID`, `DRIVE_PASTA_REEMBOLSOS_ID` | Seção 6 |
 | `TRELLO_*` | Já preenchidos com o quadro do trabalho anterior. `TRELLO_API_KEY`/`TRELLO_TOKEN` só são necessários para os scripts auxiliares do Trello |
-| `SHEET_AGENDA_ID`, `APPS_SCRIPT_URL`, `APPS_SCRIPT_TOKEN`, `EMAIL_COORDENACAO` | `scripts/apps-script/LEIA-ME.md` |
+| `SHEET_AGENDA_ID`, `APPS_SCRIPT_URL`, `APPS_SCRIPT_TOKEN`, `EMAIL_COORDENACAO` | `scripts/02-trabalho-tecnico/apps-script/LEIA-ME.md` |
 
 Depois:
 
@@ -57,7 +57,7 @@ npm run n8n:publicar -- SUB-LOG F14-A SETUP-GMAIL   # base comum
 npm run n8n:publicar                                 # todos os demais (só publica os que não têm pendências)
 ```
 
-A publicação é idempotente: rodar de novo atualiza os mesmos workflows (IDs em `scripts/n8n/.estado.json`). Os que têm gatilho são ativados. Se algum ficar pendente, `npm run n8n:verificar` mostra o motivo.
+A publicação é idempotente: rodar de novo atualiza os mesmos workflows (IDs em `scripts/02-trabalho-tecnico/n8n/.estado.json`). Os que têm gatilho são ativados. Se algum ficar pendente, `npm run n8n:verificar` mostra o motivo.
 
 ## 4. Notion (F01)
 
@@ -91,7 +91,7 @@ Abra o workflow **[SETUP] Rótulos do Gmail** e clique em *Execute workflow*. O 
 
 ## 7. Agenda Voluntária (AV-1 a AV-4)
 
-Siga `scripts/apps-script/LEIA-ME.md` (planilha, Apps Script, modelo do certificado, alunos fictícios, implantação e teste).
+Siga `scripts/02-trabalho-tecnico/apps-script/LEIA-ME.md` (planilha, Apps Script, modelo do certificado, alunos fictícios, implantação e teste).
 
 ## 8. Endereços dos formulários
 

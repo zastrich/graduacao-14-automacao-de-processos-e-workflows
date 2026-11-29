@@ -1,7 +1,7 @@
 # Roteiro do Vídeo de Pitch: Automação de Processos e Workflows
 
 **Duração total:** 3:33 (213,2 s; limite do trabalho: 4:00)
-**Vídeo montado:** `assets/video/pitch.mp4` (1920×1080, 30 fps, H.264 + AAC). Gravado com `scripts/video/gravar.mts` e montado com `scripts/video/montar.mts`.
+**Vídeo montado:** `assets/video/pitch.mp4` (1920×1080, 30 fps, H.264 + AAC). Gravado com `scripts/04-video-pitch/video/gravar.mts` e montado com `scripts/04-video-pitch/video/montar.mts`.
 **Narração:** voz clonada (ElevenLabs, `eleven_multilingual_v2`, velocidade 1.14), arquivos em `assets/roteiro/audio/`, textos em `assets/roteiro/narracao.json`.
 **Escopo:** apenas os fluxos criados neste trabalho (F01, F07, F06, Agenda Voluntária, F14). Os fluxos do trabalho anterior não aparecem.
 

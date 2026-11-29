@@ -1,5 +1,5 @@
 -- Schema do Supabase (Postgres) usado pelos workflows.
--- Aplicar com: npm run n8n:sql   (scripts/n8n/aplicar-sql.ts, usa SUPABASE_DB_URL)
+-- Aplicar com: npm run n8n:sql   (scripts/02-trabalho-tecnico/n8n/aplicar-sql.ts, usa SUPABASE_DB_URL)
 -- Idempotente: pode ser executado mais de uma vez.
 -- RLS ligado e sem políticas públicas: só o usuário da conexão do n8n (postgres) acessa.
 

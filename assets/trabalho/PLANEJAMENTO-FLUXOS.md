@@ -25,7 +25,7 @@ ROBERT FERNANDO SCHWEPPE
 
 # **1. Resumo do enunciado**
 
-Texto extraído com `scripts/read_pdf.ts` (4 páginas, todas com camada de texto; a numeração do original pula do item 3 para o item 5).
+Texto extraído com `scripts/03-trabalho-teorico/read_pdf.ts` (4 páginas, todas com camada de texto; a numeração do original pula do item 3 para o item 5).
 
 ## 1.1 Título e desafio
 
@@ -84,12 +84,12 @@ Repositório: [zastrich/graduacao-13-desenvolvimento-de-aplicacoes-e-automacoes-
 | Ativo | Onde está | Como reaproveitar | Fluxos que usam |
 |---|---|---|---|
 | Instância n8n 2.43.8 versionada no projeto | `n8n/instancia/`, scripts `n8n:install`, `n8n:start` | Copiar a mesma estratégia (n8n local por projeto, porta 5678) para não depender de instalação global | Todos |
-| Scripts da Public API do n8n | `scripts/n8n/` (`exportar-api.ts`, `ativar-workflow.ts`, `criar-cred-*.ts`, `listar-execucoes.ts`, `detalhe-execucao.ts`) | Criar credenciais sem login manual, exportar workflows para o Git, coletar evidências de execução para o README | Todos; 16 usa diretamente |
+| Scripts da Public API do n8n | `scripts/02-trabalho-tecnico/n8n/` (`exportar-api.ts`, `ativar-workflow.ts`, `criar-cred-*.ts`, `listar-execucoes.ts`, `detalhe-execucao.ts`) | Criar credenciais sem login manual, exportar workflows para o Git, coletar evidências de execução para o README | Todos; 16 usa diretamente |
 | Credenciais já testadas: Gmail (OAuth2), Google Sheets (OAuth2), Trello (API key + token), OpenAI, n8nApi, Header Auth | `scripts/.env` (fora do Git) e `.credenciais.json` | Recriar com os mesmos scripts. O OAuth do Google também serve para Calendar, Drive e Docs (basta adicionar os escopos) | 1, 3, 4, 5, 6, 7, 8, 12, 13, 15, 17 |
 | Padrão de aprovação humana do fluxo "Aprovação de Férias" | `exemplo-aprovacao-ferias.json` | Formulário → regras determinísticas em Code → IA redige → If → página de aprovação → registro → e-mail. Serve de modelo para qualquer aprovação | 5, 6, 12 |
 | Padrão de roteamento com IA do fluxo "Triagem de Reclamações" | `exemplo-triagem-reclamacoes.json` | Form → Trello (N1) → leitura de cards abertos como contexto → IA decide → move/comenta card → e-mail | 7 (evolução direta), 1, 9 |
 | Meta-Fluxo (Núcleo Gerador + Criador) | `nucleo-gerador.json`, `criador-fluxos.json`, `n8n/catalogo/` | Gerar o esqueleto de um fluxo a partir de texto. O catálogo precisa receber os nós novos (Notion, Supabase, Discord, Gemini, Groq etc.) antes | Opcional para qualquer fluxo |
-| Code nodes escritos em TypeScript testado | `scripts/n8n/lib/`, `build-code-nodes.ts`, `n8n/code/` | Manter a lógica pesada (validação, normalização, score) em TS com testes `node:test` e gerar o JS do Code node | 5, 6, 11, 12, 16 |
+| Code nodes escritos em TypeScript testado | `scripts/02-trabalho-tecnico/n8n/lib/`, `build-code-nodes.ts`, `n8n/code/` | Manter a lógica pesada (validação, normalização, score) em TS com testes `node:test` e gerar o JS do Code node | 5, 6, 11, 12, 16 |
 
 ## 2.2 Lições registradas no plano anterior que afetam este trabalho
 

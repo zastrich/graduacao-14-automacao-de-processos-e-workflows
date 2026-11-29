@@ -549,6 +549,6 @@
   },
   "meta": {
     "codigo": "F14-A",
-    "gerado_por": "scripts/n8n/gerar.ts"
+    "gerado_por": "scripts/02-trabalho-tecnico/n8n/gerar.ts"
   }
 }

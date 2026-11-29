@@ -1,0 +1,13 @@
+import { conectar } from "./lib.mts";
+const ID = "1PJzVr5Rv5eL9ZeZ1NGLgOCPJ1GVXrjHtR5pnbip9Ar0";
+const b = await conectar();
+const p = b.contexts()[0].pages().find((x) => x.url().includes(`document/d/${ID}`))!;
+await p.bringToFront();
+await p.mouse.click(600, 391);
+await p.keyboard.press("Home");
+await p.mouse.click(1070, 808, { modifiers: ["Shift"] });
+await p.waitForTimeout(500);
+await p.keyboard.press("Control+b");
+await p.waitForTimeout(500);
+await p.screenshot({ path: "04-video-pitch/video/saida/toc-b1.png" });
+await b.close();

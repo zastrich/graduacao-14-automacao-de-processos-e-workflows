@@ -1,6 +1,0 @@
-{
-  "name": "scripts-n8n",
-  "private": true,
-  "description": "Scripts ESM de montagem, publicação e verificação dos workflows n8n (dependências vêm de ../node_modules)",
-  "type": "module"
-}

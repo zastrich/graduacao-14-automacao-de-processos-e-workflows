@@ -90,7 +90,7 @@ Fluxo de dados: evento (e-mail, formulário, agenda) → validação e bloqueio 
 | Regras de negócio | TypeScript transpilado para os Code nodes, com testes (`node --test`) |
 | Banco de dados | Supabase (Postgres): `execucoes_log`, `incidentes`, `relatorios_erros`, `reclamacoes` |
 | Agenda Voluntária | Google Sheets + Google Apps Script (LockService para reservas, geração de PDF) |
-| Testes ponta a ponta | Scripts TypeScript (`scripts/n8n/e2e.ts`, `submeter-*.ts`) |
+| Testes ponta a ponta | Scripts TypeScript (`scripts/02-trabalho-tecnico/n8n/e2e.ts`, `submeter-*.ts`) |
 | Vídeo de pitch | ElevenLabs (narração), playwright-core (gravação de tela), FFmpeg (montagem) |
 
 ## Integrações / Ferramentas
@@ -158,7 +158,7 @@ Os testes ponta a ponta foram executados em 22/11/2026 com contas e serviços re
 
 ## Como foi construído
 
-Os workflows são definidos em TypeScript (`scripts/n8n/workflows/`) e gerados como JSON (`n8n/workflows/`). Depois são conferidos com o validador oficial do n8n (`@n8n/workflow-sdk`) e publicados pela API pública do n8n. As regras de negócio dos Code nodes ficam em `scripts/n8n/regras/`, com testes automatizados.
+Os workflows são definidos em TypeScript (`scripts/02-trabalho-tecnico/n8n/workflows/`) e gerados como JSON (`n8n/workflows/`). Depois são conferidos com o validador oficial do n8n (`@n8n/workflow-sdk`) e publicados pela API pública do n8n. As regras de negócio dos Code nodes ficam em `scripts/02-trabalho-tecnico/n8n/regras/`, com testes automatizados.
 
 ## Como Executar
 
@@ -214,15 +214,21 @@ Verificações sem instância: `npm run n8n:validar` e `npm run test:n8n`.
 │   ├── code/                 # JavaScript dos Code nodes (gerado das regras em TypeScript)
 │   ├── sql/                  # schema do Supabase
 │   └── dados/                # dados fictícios (comprovantes de teste) e cabeçalhos de planilha
-└── scripts/
-    ├── apps-script/          # Apps Script da Agenda Voluntária
-    ├── gerar-narracao.ts     # narração do pitch com ElevenLabs
-    ├── video/                # gravação de tela (playwright-core) e montagem (FFmpeg) do pitch
-    └── n8n/
-        ├── workflows/        # definição dos fluxos em TypeScript
-        ├── regras/           # regras de negócio (testadas)
-        ├── lib/              # construtor de workflows, nós, credenciais, publicação
-        └── tests/            # testes automatizados
+└── scripts/                  # organizado pelas fases da disciplina
+    ├── 01-estudo/            # transcrição das aulas (capturar-transcricoes, formatar-transcricao, gerar-markdown)
+    ├── 02-trabalho-tecnico/
+    │   ├── apps-script/      # Apps Script da Agenda Voluntária
+    │   └── n8n/
+    │       ├── workflows/    # definição dos fluxos em TypeScript
+    │       ├── regras/       # regras de negócio (testadas)
+    │       ├── lib/          # construtor de workflows, nós, credenciais, publicação
+    │       ├── e2e.ts        # testes ponta a ponta
+    │       └── tests/        # testes automatizados
+    ├── 03-trabalho-teorico/  # read_pdf.ts, populate-doc.gs (gera o Google Docs), baixar-pdf-doc.ts
+    └── 04-video-pitch/
+        ├── audio/            # gerar-narracao.ts (narração com ElevenLabs)
+        ├── video/            # gravação de tela (playwright-core) e montagem (FFmpeg)
+        └── publicacao/       # publicar-youtube.mts e yt-conferir.mts (YouTube Studio)
 ```
 
 Documentos relacionados:

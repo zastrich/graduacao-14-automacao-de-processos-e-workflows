@@ -141,15 +141,19 @@ graduacao-14-automacao-de-processos-e-workflows/
 │   └── dados/                # dados fictícios de teste (alunos, notas fiscais, e-mails)
 ├── scripts/
 │   ├── package.json          # existente (read_pdf etc.), recebe novos npm scripts
-│   ├── apps-script/          # código do Google Apps Script da Agenda Voluntária
-│   └── n8n/
-│       ├── package.json      # {"type": "module"} só para esta pasta
-│       ├── lib/  entradas/  tests/
-│       └── montar-*.ts, criar-cred-*.ts, utilitários
+│   ├── 01-estudo/            # transcrição das aulas
+│   ├── 02-trabalho-tecnico/
+│   │   ├── apps-script/      # código do Google Apps Script da Agenda Voluntária
+│   │   └── n8n/
+│   │       ├── package.json  # {"type": "module"} só para esta pasta
+│   │       ├── lib/  entradas/  tests/
+│   │       └── montar-*.ts, criar-cred-*.ts, utilitários
+│   ├── 03-trabalho-teorico/  # read_pdf.ts, populate-doc.gs, baixar-pdf-doc.ts
+│   └── 04-video-pitch/       # audio/, video/, publicacao/
 └── assets/trabalho/          # este plano e o planejamento
 ```
 
-**Motivo do `scripts/n8n/package.json` próprio:** os scripts copiados são ESM (`import.meta.url`), e o `scripts/gerar-markdown.ts` existente usa `__dirname`, que quebra se `scripts/package.json` virar `"type": "module"`. Um `package.json` com `"type": "module"` dentro de `scripts/n8n/` aplica ESM só a essa pasta. As dependências (`tsx`, `typescript`) continuam vindo de `scripts/node_modules`.
+**Motivo do `scripts/02-trabalho-tecnico/n8n/package.json` próprio:** os scripts copiados são ESM (`import.meta.url`), e o `scripts/01-estudo/gerar-markdown.ts` existente usa `__dirname`, que quebra se `scripts/package.json` virar `"type": "module"`. Um `package.json` com `"type": "module"` dentro de `scripts/02-trabalho-tecnico/n8n/` aplica ESM só a essa pasta. As dependências (`tsx`, `typescript`) continuam vindo de `scripts/node_modules`.
 
 ## 4.2 Arquivos copiados sem alteração
 
@@ -157,15 +161,15 @@ graduacao-14-automacao-de-processos-e-workflows/
 |---|---|---|
 | `n8n/instancia/package.json` | `n8n/instancia/package.json` | Fixa o n8n 2.43.8 |
 | `n8n/instancia/ambiente.env` | `n8n/instancia/ambiente.env` | Porta, fuso, configuração sem segredos |
-| `scripts/n8n/n8n-local.ts` | idem | Launcher da instância (start, import, export) |
-| `scripts/n8n/lib/env.ts`, `lib/api.ts`, `lib/uuid.ts`, `lib/layout.ts` | idem | Leitura do `.env`, cliente da Public API, IDs e posições no canvas |
-| `scripts/n8n/exportar-api.ts`, `verificar-restauracao.ts`, `ping.ts`, `ativar-workflow.ts` | idem | Export versionável, conferência, teste de conexão, publicação |
-| `scripts/n8n/listar-execucoes.ts`, `detalhe-execucao.ts`, `erro-detalhado.ts`, `dados-execucao.ts`, `ver-no.ts`, `ver-saida-no.ts` | idem | Verificação de execuções e depuração |
-| `scripts/n8n/extrair-catalogo.ts` | idem | Lista tipos e versões de nós da instância (usado no spike da Onda 1) |
-| `scripts/n8n/testar-gemini.ts` | idem | Teste da chave Gemini com faturamento |
-| `scripts/n8n/criar-cred-trello.ts`, `criar-cred-n8napi.ts`, `criar-cred-n8n-header.ts` | idem | Criação de credenciais via API |
-| `scripts/n8n/trello-info.ts`, `trello-estado.ts`, `trello-limpar.ts`, `popular-trello-demo.ts`, `criar-card-bug-exemplo.ts`, `ver-comentarios-card.ts`, `submeter-reclamacao.ts` | idem | Preparação e teste do quadro Trello do F07 |
-| `scripts/n8n/tests/env.test.ts`, `api.test.ts`, `n8n-local.test.ts` | idem | Testes das libs copiadas |
+| `scripts/02-trabalho-tecnico/n8n/n8n-local.ts` | idem | Launcher da instância (start, import, export) |
+| `scripts/02-trabalho-tecnico/n8n/lib/env.ts`, `lib/api.ts`, `lib/uuid.ts`, `lib/layout.ts` | idem | Leitura do `.env`, cliente da Public API, IDs e posições no canvas |
+| `scripts/02-trabalho-tecnico/n8n/exportar-api.ts`, `verificar-restauracao.ts`, `ping.ts`, `ativar-workflow.ts` | idem | Export versionável, conferência, teste de conexão, publicação |
+| `scripts/02-trabalho-tecnico/n8n/listar-execucoes.ts`, `detalhe-execucao.ts`, `erro-detalhado.ts`, `dados-execucao.ts`, `ver-no.ts`, `ver-saida-no.ts` | idem | Verificação de execuções e depuração |
+| `scripts/02-trabalho-tecnico/n8n/extrair-catalogo.ts` | idem | Lista tipos e versões de nós da instância (usado no spike da Onda 1) |
+| `scripts/02-trabalho-tecnico/n8n/testar-gemini.ts` | idem | Teste da chave Gemini com faturamento |
+| `scripts/02-trabalho-tecnico/n8n/criar-cred-trello.ts`, `criar-cred-n8napi.ts`, `criar-cred-n8n-header.ts` | idem | Criação de credenciais via API |
+| `scripts/02-trabalho-tecnico/n8n/trello-info.ts`, `trello-estado.ts`, `trello-limpar.ts`, `popular-trello-demo.ts`, `criar-card-bug-exemplo.ts`, `ver-comentarios-card.ts`, `submeter-reclamacao.ts` | idem | Preparação e teste do quadro Trello do F07 |
+| `scripts/02-trabalho-tecnico/n8n/tests/env.test.ts`, `api.test.ts`, `n8n-local.test.ts` | idem | Testes das libs copiadas |
 | `n8n/workflows/exemplo-triagem-reclamacoes.json`, `exemplo-aprovacao-ferias.json` | `n8n/workflows/referencia/` | Comparação v1 × v2 (F07) e padrão de aprovação (F06) |
 | `n8n/instancia/.n8n/` (somente se D1 = a) | `n8n/instancia/.n8n/` | Base com credenciais já autorizadas |
 
@@ -174,12 +178,12 @@ graduacao-14-automacao-de-processos-e-workflows/
 | Origem | Destino | Ajuste |
 |---|---|---|
 | `scripts/.env.example` | `scripts/.env.example` | Remover `OPENAI_API_KEY` e `DRY_RUN_TOKEN`; incluir `SUPABASE_DB_URL`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `DISCORD_WEBHOOK_URL`, `NOTION_TOKEN`, `GROQ_API_KEY`, `APPS_SCRIPT_URL`, `APPS_SCRIPT_TOKEN`, `GEMINI_API_KEY` (projeto com faturamento) |
-| `scripts/n8n/criar-credenciais.ts` | idem | Criar `googlePalmApi`, `postgres` (Supabase), `telegramApi`, `discordWebhookApi`, `notionApi`, `groqApi`, `httpQueryAuth` (Apps Script). Gravar IDs em `scripts/n8n/.credenciais.json` |
-| `scripts/n8n/build-code-nodes.ts` | idem | Remover o catálogo do Meta-Fluxo e o `CRED_IA`; ler uma lista de bundles (`entradas/*.entrada.js` → `n8n/code/*.js`) para servir a qualquer fluxo |
-| `scripts/n8n/tests/build.test.ts` | idem | Ajustar ao build genérico |
-| `scripts/n8n/montar-reclamacoes.ts` | `scripts/n8n/montar-f07.ts` | Ponto de partida do F07 v2: OpenAI → Gemini, novos nós (seção 7, Onda 3) |
+| `scripts/02-trabalho-tecnico/n8n/criar-credenciais.ts` | idem | Criar `googlePalmApi`, `postgres` (Supabase), `telegramApi`, `discordWebhookApi`, `notionApi`, `groqApi`, `httpQueryAuth` (Apps Script). Gravar IDs em `scripts/02-trabalho-tecnico/n8n/.credenciais.json` |
+| `scripts/02-trabalho-tecnico/n8n/build-code-nodes.ts` | idem | Remover o catálogo do Meta-Fluxo e o `CRED_IA`; ler uma lista de bundles (`entradas/*.entrada.js` → `n8n/code/*.js`) para servir a qualquer fluxo |
+| `scripts/02-trabalho-tecnico/n8n/tests/build.test.ts` | idem | Ajustar ao build genérico |
+| `scripts/02-trabalho-tecnico/n8n/montar-reclamacoes.ts` | `scripts/02-trabalho-tecnico/n8n/montar-f07.ts` | Ponto de partida do F07 v2: OpenAI → Gemini, novos nós (seção 7, Onda 3) |
 | `scripts/package.json` (origem) | `scripts/package.json` (destino) | Acrescentar os npm scripts `n8n:*`, `build:n8n`, `test:n8n`, mantendo `read-pdf` e os existentes |
-| `.gitignore` (origem) | `.gitignore` (destino) | Mesclar: `node_modules/`, `.env`, `scripts/.env`, `n8n/instancia/.n8n/`, `scripts/n8n/.credenciais.json`, `scripts/n8n/.estado.json`, `.playwright-mcp/`, `*.mp3` |
+| `.gitignore` (origem) | `.gitignore` (destino) | Mesclar: `node_modules/`, `.env`, `scripts/.env`, `n8n/instancia/.n8n/`, `scripts/02-trabalho-tecnico/n8n/.credenciais.json`, `scripts/02-trabalho-tecnico/n8n/.estado.json`, `.playwright-mcp/`, `*.mp3` |
 
 ## 4.4 Não copiado
 
@@ -189,19 +193,19 @@ Meta-Fluxo (`nucleo-gerador.json`, `criador-fluxos.json`, `n8n/catalogo/`, `n8n/
 
 | Arquivo | Função |
 |---|---|
-| `scripts/n8n/lib/estado.ts` | Lê e grava `scripts/n8n/.estado.json` (IDs de workflows e status por onda). Base da retomada |
-| `scripts/n8n/lib/montar.ts` | Cria ou atualiza um workflow pelo ID salvo no estado, injeta credenciais pelo nome, define o Error workflow e publica. Torna todo `montar-*.ts` idempotente |
-| `scripts/n8n/status.ts` | Mostra o que já existe na instância, o que está publicado e a última execução de cada fluxo |
-| `scripts/n8n/aplicar-sql.ts` | Aplica `n8n/sql/*.sql` no Supabase usando `SUPABASE_DB_URL` (dependência `pg`) |
-| `scripts/n8n/submeter-form.ts` | Envia formulários de uma página para testes automatizados |
-| `scripts/apps-script/agenda-voluntaria.gs` e `appsscript.json` | Web app da Agenda Voluntária (seção 6.4) |
+| `scripts/02-trabalho-tecnico/n8n/lib/estado.ts` | Lê e grava `scripts/02-trabalho-tecnico/n8n/.estado.json` (IDs de workflows e status por onda). Base da retomada |
+| `scripts/02-trabalho-tecnico/n8n/lib/montar.ts` | Cria ou atualiza um workflow pelo ID salvo no estado, injeta credenciais pelo nome, define o Error workflow e publica. Torna todo `montar-*.ts` idempotente |
+| `scripts/02-trabalho-tecnico/n8n/status.ts` | Mostra o que já existe na instância, o que está publicado e a última execução de cada fluxo |
+| `scripts/02-trabalho-tecnico/n8n/aplicar-sql.ts` | Aplica `n8n/sql/*.sql` no Supabase usando `SUPABASE_DB_URL` (dependência `pg`) |
+| `scripts/02-trabalho-tecnico/n8n/submeter-form.ts` | Envia formulários de uma página para testes automatizados |
+| `scripts/02-trabalho-tecnico/apps-script/agenda-voluntaria.gs` e `appsscript.json` | Web app da Agenda Voluntária (seção 6.4) |
 
 ---
 
 # **5. Convenções de implementação**
 
-- **Montagem por script, não pela interface.** Cada fluxo tem `scripts/n8n/montar-<código>.ts`, que monta o JSON do workflow e o envia pela Public API, como no trabalho anterior. Rodar de novo atualiza o mesmo workflow. A interface do n8n serve para conferir e tirar prints.
-- **Lógica em TypeScript testado.** Regras de negócio (validações, política de reembolso, cálculo de slots, classificação de erro) ficam em `scripts/n8n/lib/*.ts` com testes `node:test`. O `build-code-nodes.ts` gera o JS do Code node em `n8n/code/`. O Code node não usa `require`, `process` nem `$env`.
+- **Montagem por script, não pela interface.** Cada fluxo tem `scripts/02-trabalho-tecnico/n8n/montar-<código>.ts`, que monta o JSON do workflow e o envia pela Public API, como no trabalho anterior. Rodar de novo atualiza o mesmo workflow. A interface do n8n serve para conferir e tirar prints.
+- **Lógica em TypeScript testado.** Regras de negócio (validações, política de reembolso, cálculo de slots, classificação de erro) ficam em `scripts/02-trabalho-tecnico/n8n/lib/*.ts` com testes `node:test`. O `build-code-nodes.ts` gera o JS do Code node em `n8n/code/`. O Code node não usa `require`, `process` nem `$env`.
 - **Nomes:** workflows com prefixo `[F01]`, `[AV-1]` etc.; nós em português, com verbo (`Validar entrada`, `Registrar log`).
 - **Caminhos dos formulários:** `/form/reembolso`, `/form/reclamacao-v2`, `/form/av-voluntario`, `/form/av-inscricao`, `/form/av-encerrar`.
 - **Fuso:** `America/Sao_Paulo` em todas as datas (já definido em `ambiente.env`).
@@ -247,7 +251,7 @@ A instituição atende crianças, adolescentes órfãos e famílias de baixa ren
 | Encerramento só depois do fim da atividade, com código de gestão e e-mail do voluntário | AV-3 |
 | Atividade marcada pela IA como inadequada para o público fica `em_revisao` até a coordenação aprovar | AV-1 e AV-1R |
 
-## 6.4 Google Apps Script (`scripts/apps-script/agenda-voluntaria.gs`)
+## 6.4 Google Apps Script (`scripts/02-trabalho-tecnico/apps-script/agenda-voluntaria.gs`)
 
 Projeto vinculado à planilha, publicado como **app da Web** ("Executar como: eu"; "Quem pode acessar: qualquer pessoa"). Todo pedido traz `?token=` conferido contra `PropertiesService` (`API_TOKEN`). No n8n o token fica numa credencial **Query Auth**, nunca no parâmetro do nó. As ações de escrita usam `LockService.getScriptLock()` para que duas requisições não alterem a planilha ao mesmo tempo.
 
@@ -437,12 +441,12 @@ As Ondas 2, 3, 4 e 5 dependem só da Onda 1. Se uma delas travar (por exemplo, f
 | W0.T1 | `git init`, mesclar `.gitignore` (seção 4.3) e commit inicial do estado atual (D7) |
 | W0.T2 | Criar as pastas da seção 4.1 |
 | W0.T3 | Copiar os arquivos da seção 4.2 (exceto `.n8n/`, que fica para a Onda 1) |
-| W0.T4 | Aplicar os ajustes da seção 4.3: `scripts/n8n/package.json` com `"type": "module"`, npm scripts, `.env.example`, `build-code-nodes.ts` genérico |
+| W0.T4 | Aplicar os ajustes da seção 4.3: `scripts/02-trabalho-tecnico/n8n/package.json` com `"type": "module"`, npm scripts, `.env.example`, `build-code-nodes.ts` genérico |
 | W0.T5 | Criar `lib/estado.ts`, `lib/montar.ts`, `status.ts` (seção 4.5) com testes |
 | W0.T6 | `npm install` em `scripts/` (incluir `pg`) e `npm run n8n:install` (instala o n8n 2.43.8 em `n8n/instancia/`) |
 | W0.T7 | Rodar os testes copiados e os novos; conferir que `read-pdf` e `gerar-markdown.ts` seguem funcionando |
 
-**Verificação:** `npm test` em `scripts/n8n` sem falhas; `npm run n8n:version` mostra 2.43.8; `npx tsx read_pdf.ts` ainda lê o enunciado.
+**Verificação:** `npm test` em `scripts/02-trabalho-tecnico/n8n` sem falhas; `npm run n8n:version` mostra 2.43.8; `npx tsx 03-trabalho-teorico/read_pdf.ts` ainda lê o enunciado.
 **Checkpoint:** commit "onda 0".
 
 ---
@@ -538,7 +542,7 @@ As Ondas 2, 3, 4 e 5 dependem só da Onda 1. Se uma delas travar (por exemplo, f
 | Tarefa | Descrição |
 |---|---|
 | W5.T1 | 👤 Criar a planilha "Agenda Voluntária" com as abas da seção 6.2 (a execução fornece os cabeçalhos em CSV para colar) |
-| W5.T2 | Escrever `scripts/apps-script/agenda-voluntaria.gs` com as ações da seção 6.4 e o modelo do certificado; lógica de janelas e vagas espelhada na lib `agenda.ts` do n8n |
+| W5.T2 | Escrever `scripts/02-trabalho-tecnico/apps-script/agenda-voluntaria.gs` com as ações da seção 6.4 e o modelo do certificado; lógica de janelas e vagas espelhada na lib `agenda.ts` do n8n |
 | W5.T3 | 👤 Criar o documento modelo do certificado no Google Docs (a execução fornece o texto com os marcadores) e a pasta `Certificados` no Drive |
 | W5.T4 | 👤 Colar o código no editor do Apps Script da planilha, definir `API_TOKEN` e os IDs do modelo e da pasta nas Propriedades do script, publicar como app da Web e autorizar |
 | W5.T5 | Credencial Query Auth (`token`) no n8n e `APPS_SCRIPT_URL` no `.env` |
@@ -631,12 +635,12 @@ A Parte Teórica, o roteiro e o vídeo do pitch ficam para um plano seguinte, de
 Para continuar depois de qualquer interrupção:
 
 1. Ler a seção 10 (Registro de execução) e identificar a primeira tarefa não concluída.
-2. Subir a instância (`npm run n8n:start`) e rodar `npm run n8n:ping` e `npx tsx n8n/status.ts`. O `status.ts` compara `.estado.json` com a instância e mostra divergências.
-3. Rodar `npm test` em `scripts/n8n` para garantir que as libs continuam íntegras.
+2. Subir a instância (`npm run n8n:start`) e rodar `npm run n8n:ping` e `npx tsx 02-trabalho-tecnico/n8n/status.ts`. O `status.ts` compara `.estado.json` com a instância e mostra divergências.
+3. Rodar `npm test` em `scripts/02-trabalho-tecnico/n8n` para garantir que as libs continuam íntegras.
 4. Reexecutar o `montar-*.ts` da onda em andamento. Como todos são idempotentes, isso deixa o workflow igual ao do código, sem duplicar.
 5. Continuar pela tarefa pendente. Se uma onda estiver bloqueada por ação do usuário (👤), seguir para outra onda independente (seção 7) e registrar o bloqueio.
 
-**Arquivos que guardam o estado:** `scripts/n8n/.estado.json` (IDs locais, não versionado), `scripts/n8n/.credenciais.json` (IDs de credenciais, não versionado), `n8n/workflows/manifesto.json` (versionado) e a seção 10 deste plano.
+**Arquivos que guardam o estado:** `scripts/02-trabalho-tecnico/n8n/.estado.json` (IDs locais, não versionado), `scripts/02-trabalho-tecnico/n8n/.credenciais.json` (IDs de credenciais, não versionado), `n8n/workflows/manifesto.json` (versionado) e a seção 10 deste plano.
 
 ---
 
@@ -676,7 +680,7 @@ Atualizado pela execução ao fim de cada tarefa. Status: ⬜ pendente · 🔄 e
 
 ## 10.1 Resultado do spike de nós (W1.T5)
 
-Conferido contra as definições de nós do n8n 2.43.8 instalado em `n8n/instancia/node_modules` (`scripts/n8n/ver-definicao.ts`).
+Conferido contra as definições de nós do n8n 2.43.8 instalado em `n8n/instancia/node_modules` (`scripts/02-trabalho-tecnico/n8n/ver-definicao.ts`).
 
 | Nó | Tipo | Versão | Disponível | Observação |
 |---|---|---|---|---|
@@ -727,7 +731,7 @@ Legenda: ✅ implementado no workflow gerado (conferido nos JSONs de `n8n/workfl
 | Evidência de execução | ⏳ | ⏳ | ⏳ | ⏳ | ⏳ | ⏳ | ⏳ | ⏳ |
 | Credenciais seguras | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 
-"Credenciais seguras": nenhum segredo aparece nos JSONs. Os workflows usam os marcadores `@@CRED:<chave>`, `@@WF:<código>` e `@@CFG:<ENV>`, que `publicar.ts` resolve na hora de publicar a partir de `scripts/.env` (gitignored) e de `scripts/n8n/.credenciais.json`. O token do Apps Script fica numa credencial `httpQueryAuth` do n8n.
+"Credenciais seguras": nenhum segredo aparece nos JSONs. Os workflows usam os marcadores `@@CRED:<chave>`, `@@WF:<código>` e `@@CFG:<ENV>`, que `publicar.ts` resolve na hora de publicar a partir de `scripts/.env` (gitignored) e de `scripts/02-trabalho-tecnico/n8n/.credenciais.json`. O token do Apps Script fica numa credencial `httpQueryAuth` do n8n.
 
 ## 10.3 Log de execução
 
@@ -737,7 +741,7 @@ Legenda: ✅ implementado no workflow gerado (conferido nos JSONs de `n8n/workfl
 
 **08/11/2026**
 - **Onda 0 (d6bfe01).** Cópia de `n8n/instancia/.n8n/` e dos artefatos do trabalho anterior (JSONs v1 em `n8n/workflows/referencia/`). n8n 2.43.8 instalado localmente. O npm avisou que scripts de instalação foram bloqueados (allow-scripts), mas os binários nativos de sqlite3 e isolated-vm estão presentes; a execução ainda não foi testada.
-- **Desvio:** cada fluxo é definido em `scripts/n8n/workflows/<fluxo>.ts` e gerado por `gerar.ts`, em vez de um `montar-*.ts` por fluxo. Motivo: um único gerador com helpers (`lib/nos.ts`) gera JSON determinístico e permite validar tudo com o mesmo comando. `build-code-nodes.ts` foi substituído por `lib/bundle.ts`.
+- **Desvio:** cada fluxo é definido em `scripts/02-trabalho-tecnico/n8n/workflows/<fluxo>.ts` e gerado por `gerar.ts`, em vez de um `montar-*.ts` por fluxo. Motivo: um único gerador com helpers (`lib/nos.ts`) gera JSON determinístico e permite validar tudo com o mesmo comando. `build-code-nodes.ts` foi substituído por `lib/bundle.ts`.
 - **Desvio:** o validador estático é o `validateWorkflow` do `@n8n/workflow-sdk` com os schemas de nós da versão instalada, somado a uma checagem própria de chaves desconhecidas.
 - **Ondas 1–4 (dd25872, 78f2773, 9facf68, 0b3294f).** SUB-LOG, F14-A, F01 (+SETUP-GMAIL), F07 v2 (+SLA) e F06.
 - **Desvio:** o F07 deixou de usar OpenAI e passou a usar Gemini, conforme a preferência por Gemini faturado.

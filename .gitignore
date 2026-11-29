@@ -15,12 +15,14 @@ scripts/.env
 n8n/instancia/.n8n/
 n8n/instancia/.cache/
 # Estado local (IDs de credenciais e workflows criados na instância local)
-scripts/n8n/.credenciais.json
-scripts/n8n/.estado.json
+scripts/02-trabalho-tecnico/n8n/.credenciais.json
+scripts/02-trabalho-tecnico/n8n/.estado.json
 # Saídas temporárias do Playwright MCP
 .playwright-mcp/
 # Saídas temporárias de build/validação
 n8n/tmp/
-scripts/video/.perfil/
-scripts/video/saida/
-scripts/video/ffmpeg/
+scripts/04-video-pitch/video/.perfil/
+scripts/04-video-pitch/video/saida/
+scripts/04-video-pitch/video/ffmpeg/
+# Exemplos
+*exemplo*
